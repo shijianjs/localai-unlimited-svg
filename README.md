@@ -16,7 +16,7 @@
 | --- | --- | --- | --- |
 | 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | 补丁与构建脚本已就位，镜像未发布 |
 | 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，待本地加载验证 |
-| 工作台 UI | SVG add-on（传图、调参、批量、预览） | add-on UI + `sdk.core.fetch` | 待做 |
+| 工作台 UI | SVG add-on（传图、调参、批量、预览） | add-on UI + `sdk.core.fetch` | 已安装并跑通 UI/预处理/模拟请求；待真实后端 |
 
 ## 为什么需要补丁
 
@@ -58,7 +58,17 @@ python scripts/apply_sources.py --url http://localhost:6547
 ```
 
 详细格式说明、library 模式和 `EXTERNAL_GRPC_BACKENDS` 模式见 `docs/registry.md`。
-后端编译方式见 `backend/README.md`；SVG 工作台 add-on 尚未完成。
+后端编译方式见 `backend/README.md`。
+
+构建并安装 SVG 工作台 add-on：
+
+```bash
+bash scripts/build_addon.sh          # UI bundle + Go 可执行文件 + zip
+python scripts/install_addon.py --url http://localhost:6547
+# 打开 http://localhost:6547/app/addons/svg-workbench/workbench
+```
+
+add-on 的设计、请求形态、图像预处理和已验证边界见 `docs/addon.md`。
 
 ## 相关链接
 

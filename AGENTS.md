@@ -19,6 +19,9 @@
 - `scripts/apply_sources.py` 只新增/启用 `unlimited-svg-*` 源，不禁用官方源；切格式时只禁用自己上一次加的源。
 - UI 层不造 API：调 `/v1/chat/completions` 拿 SVG 文本，端上拼 `data:image/svg+xml`。
   不要试图让 `/v1/images/generations` 返回 SVG——服务端和 Studio UI 都硬编码了 PNG。
+- UI-only add-on 也必须带可执行文件；用 LocalAI 官方 `pkg/addons/sdk/idle`，不要自己写协议。
+- add-on zip 必须包含 `zip-manifest.json`（每文件 sha256 + size），否则本地文件安装报 `bad_manifest`。
+- 浏览器预处理必须复刻 Pillow 的 8bpc 重采样：权重 22 位定点、水平 pass 后先量化回 8 位；只用 canvas `drawImage` 会分叉。
 
 ## 补丁事实（已验证，别重新踩）
 

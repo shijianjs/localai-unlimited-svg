@@ -8,7 +8,10 @@ venv/
 /backend/build/
 /backend/dist/
 /backend/llama.cpp/
-/addons/svg-workbench/dist/ui/
+/addons/svg-workbench/dist/
+/addons/svg-workbench/ui/dist/
+/addons/svg-workbench/ui/node_modules/
+/dist/
 *.zip
 *.tar
 *.tar.gz

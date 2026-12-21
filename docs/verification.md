@@ -38,3 +38,14 @@
 - `backends/generate.py` 生成 meta + concrete 两条后端：meta 只做 `unlimited-svg → unlimited-svg-cpu` 能力映射；concrete 指向 `latest-*` OCI 镜像。library 版本标 `mutable: true`，不伪造 digest。
 - `scripts/apply_sources.py --dry-run` 已在本地 `http://localhost:6547` 验证：自动识别为 gallery，计划新增 model/backend 两个源；未实际改动实例。
 - `tests/test_registry.py` 7 项结构测试全部通过；尚未做重启后的 gallery 加载验证，因为镜像和 add-on 还没就位。
+
+## SVG 工作台 add-on（2026-12-21）
+
+- `manifest.json`、`zip-manifest.json`、Linux/amd64 可执行文件（0755）、UI 资产被打包进 zip，经 `/api/addons/files` 上传、host-grants preview/install、`/api/addons/apps/svg-workbench/start` 安装成功。
+- 首次上传报 `400 bad_manifest: The zip has no usable zip-manifest.json`；补上每文件 sha256/size 的 `zip-manifest.json` 后通过。
+- 登录关闭时上传路由报 `403 lockedReason=no_auth`；临时用 `LOCALAI_ADDON_HOST_UI_GRANTS_WITHOUT_AUTH=true` 重启后安装，安装完已恢复原配置。
+- 宿主返回：`state=running`、`hasUI=true`、`mainPage=/app/addons/svg-workbench/workbench`。
+- 浏览器（Playwright + 本机 Chrome）打开页面：渲染正常，无 console/page error；上传 1400×1000 截图后卡片显示 `输入 2048×1463`。
+- 路由拦截模拟 `/v1/chat/completions` 返回一个 `<svg>`：页面显示 `T1`、耗时、token 数和预览；请求体捕获到 `model=unlimited-svg-q5_k_m`、`temperature=0`、`top_p=0.95`、`top_k=64`、`max_tokens=16384`、`stream=false`、文本 ` SVG:`、PNG data URL。
+- **预处理一致性**：初版用 float 中间结果 + 浮点权重，与 PIL 输出 max diff 27；按 Pillow 8bpc 路径改为 22 位定点权重、水平 pass 后量化 8 位，复测合成 1400×1000 测试图和真实截图输入均为 **max diff 0 / 0 个差异像素**。
+- 真实推理端到端仍未验证：需要 patched gRPC 后端和模型文件挂进 LocalAI。
