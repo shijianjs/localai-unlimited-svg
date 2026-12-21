@@ -1,0 +1,39 @@
+Author: shijianjs
+Adapted-by: shijianjs - hand-adapted from Xylolabs/Unlimited-SVG-GGUF
+  llama.cpp-unlimited-svg.patch for LocalAI's llama.cpp pin 467be7e.
+
+The upstream patch's mtmd-model.cpp hunk #2 fails on this pin; applying it
+with fuzz silently lands the code in the CHATTERBOX (audio) branch, which
+compiles but does nothing. This file replaces that hunk with a correct
+adaptation on the DEEPSEEKOCR branch. Apply AFTER 0200-clean.patch.
+
+--- a/tools/mtmd/mtmd-model.cpp
++++ b/tools/mtmd/mtmd-model.cpp
+@@ -148,6 +148,11 @@
+                 }
+             }
+ 
++            if (proj_type == "unlimitedsvg") {
++                // unlimited-svg uses the deepseek-ocr graph with position tables
++                // stored for a single 2048 px view.
++                proj_type = "deepseekocr";
++            }
+             model.proj_type = projector_type_from_string(proj_type);
+ 
+             if (model.proj_type == PROJECTOR_TYPE_UNKNOWN) {
+@@ -1301,6 +1306,15 @@
+                         // unlimited-ocr shares the v1 projector but tiles up to 32
+                         get_u32(KEY_PREPROC_MIN_TILES, hparams.preproc_min_tiles, false);
+                         get_u32(KEY_PREPROC_MAX_TILES, hparams.preproc_max_tiles, false);
++                        // unlimited-svg: single global view of preproc_image_size;
++                        // max_tiles 0 turns tiling off. Must be on the DEEPSEEKOCR
++                        // branch - the upstream patch landed in CHATTERBOX with fuzz.
++                        if (model.proj_type == PROJECTOR_TYPE_DEEPSEEKOCR) {
++                            get_u32(KEY_PREPROC_IMAGE_SIZE, hparams.image_size, false);
++                            if (hparams.image_size > 0) {
++                                hparams.warmup_image_size = hparams.image_size;
++                            }
++                        }
+                         if (hparams.preproc_min_tiles < 0
+                                 || hparams.preproc_min_tiles > hparams.preproc_max_tiles
+                                 || hparams.preproc_max_tiles > 256) {

@@ -1,0 +1,71 @@
+<div align="center">
+  <img src="assets/logo.svg" alt="localai-unlimited-svg" width="120" />
+</div>
+
+# localai-unlimited-svg
+
+一个**探索性项目**：用 [Unlimited-SVG](https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF)
+这个案例，把 LocalAI 的三层扩展点各走一遍，看清楚各自的边界和成本。
+
+> 这不是一个"生产就绪的 SVG 生成服务"，也不打算进 LocalAI 官方后端库。
+> 目标是试水：引擎能不能编译、模型怎么声明、工作台 UI 能补到什么程度。
+
+## 三层扩展点
+
+| 层 | 本仓库产物 | LocalAI 机制 | 状态 |
+| --- | --- | --- | --- |
+| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | 补丁与构建脚本已就位，镜像未发布 |
+| 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，待本地加载验证 |
+| 工作台 UI | SVG add-on（传图、调参、批量、预览） | add-on UI + `sdk.core.fetch` | 待做 |
+
+## 为什么需要补丁
+
+Unlimited-SVG 的 mmproj 是 `unlimitedsvg` projector 类型，上游 llama.cpp 尚未合并支持
+（PR [#33436](https://github.com/ggml-org/llama.cpp/pull/33436) 仍 open），未打补丁的构建会报
+`unknown projector type: unlimitedsvg`。模型仓提供的 `llama.cpp-unlimited-svg.patch`
+只改 8 个文件、约 140 行，核心是把 projector 映射到 deepseekocr 图并关掉 tiling。
+
+补丁针对 llama.cpp `ce94c09`，而 LocalAI 的 llama-cpp 后端 pin 在 `467be7e`。
+实测 `patch --dry-run`：8 个文件里 7 个可直接套用（带偏移/fuzz），
+只有 `mtmd-model.cpp` 一个 hunk 需要手工适配。适配版见 `backend/patches/`。
+
+## 目录结构
+
+```
+backend/        Dockerfile + 适配补丁：编译 patched grpc-server，打 OCI 镜像
+models/         模型注册表生成脚本与产物（gallery/library 双格式）
+addons/         SVG 工作台 add-on：manifest + UI 源码 + 打包脚本
+scripts/        构建、安装、验证脚本
+docs/           探索过程中的验证记录与结论
+```
+
+## 快速开始
+
+生成并校验注册表：
+
+```bash
+python models/generate.py
+python backends/generate.py
+python -m unittest discover -s tests -v
+```
+
+挂到运行中的 LocalAI（默认只新增源，不动官方源）：
+
+```bash
+python scripts/apply_sources.py --url http://localhost:6547 --dry-run
+python scripts/apply_sources.py --url http://localhost:6547
+# 重启 LocalAI 后才会出现在 gallery
+```
+
+详细格式说明、library 模式和 `EXTERNAL_GRPC_BACKENDS` 模式见 `docs/registry.md`。
+后端编译方式见 `backend/README.md`；SVG 工作台 add-on 尚未完成。
+
+## 相关链接
+
+- 本地 demo（已跑通 patched llama-server）：`S:\workspace\software\unlimited-svg-local`
+- 国内索引项目：[localai-cn-sources](https://github.com/shijianjs/localai-cn-sources)
+- 模型仓：[Xylolabs/Unlimited-SVG-GGUF](https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF)
+
+## License
+
+MIT

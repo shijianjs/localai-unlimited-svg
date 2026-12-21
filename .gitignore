@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build intermediates (binary blobs are never committed)
+/backend/build/
+/backend/dist/
+/backend/llama.cpp/
+/addons/svg-workbench/dist/ui/
+*.zip
+*.tar
+*.tar.gz
+
+# Local model weights and caches
+/models/weights/
+/models/cache/
+/tmp/

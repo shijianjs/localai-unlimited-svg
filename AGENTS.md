@@ -1,0 +1,50 @@
+# AGENTS.md — localai-unlimited-svg
+
+这是一个**探索性项目**：用 Unlimited-SVG 走一遍 LocalAI 的三层扩展点。
+不进官方后端库，不做生产级服务。每次改动都要能回答"这验证了哪一层扩展能力"。
+
+## 三层边界（不要混）
+
+| 层 | 归属目录 | 机制 | 产出 |
+| --- | --- | --- | --- |
+| 引擎 | `backend/` | OCI 镜像 + gRPC Backend 服务 | `grpc-server` 镜像 |
+| 模型 | `models/` | gallery/library 双格式索引 | YAML 索引 + 一键切换脚本 |
+| UI | `addons/` | add-on UI + `sdk.core.fetch` | 打包 zip |
+
+- 引擎层产出的是 gRPC 服务，不是 HTTP。`llama-server`（本地 demo 用的）是 HTTP，
+  不能通过 `EXTERNAL_GRPC_BACKENDS` 挂进 LocalAI。
+- 模型层只声明指向哪个 backend，不碰编译；文件 URI 走 ModelScope，sha256 固定。
+- `config_file` / `configFile` 必须是 YAML 映射（LocalAI 的 `GalleryModel.ConfigFile` 是 `map[string]any`），不能写成带 `\n` 的转义字符串。
+- 后端 gallery 拆 meta（`unlimited-svg`，只有 capabilities）和 concrete（`unlimited-svg-cpu`，带 OCI URI）两条；library 用 `catalog.Release` 形状表达同样两条。
+- `scripts/apply_sources.py` 只新增/启用 `unlimited-svg-*` 源，不禁用官方源；切格式时只禁用自己上一次加的源。
+- UI 层不造 API：调 `/v1/chat/completions` 拿 SVG 文本，端上拼 `data:image/svg+xml`。
+  不要试图让 `/v1/images/generations` 返回 SVG——服务端和 Studio UI 都硬编码了 PNG。
+
+## 补丁事实（已验证，别重新踩）
+
+- 模型要求 llama.cpp `ce94c097bc2e6d8023728ce9f85de8247264d8b7` + 仓内 patch。
+- LocalAI 的 llama-cpp 后端 pin 在 `467be7e230bcba3ba9464fd6b3e594b3c6ed1beb`，
+  构建时下载源码到 `llama.cpp/`，再按文件名顺序 `patch -p1` 应用 `patches/*.patch`。
+- 原始 patch 在 LocalAI pin 上 dry-run：8 个文件里 7 个可套用（带 offset/fuzz），
+  只有 `mtmd-model.cpp` 的第二个 hunk 失败（`max_tiles` 断言变严 +
+  `warmup_image_size` 赋值位置改变）。适配版放在 `backend/patches/`，命名要排在
+  LocalAI 自带补丁之后（如 `0200-unlimited-svg.patch`）。
+- LocalAI 自带的 69 个补丁里只有 `0115-sophon.patch` 碰 mtmd，与本补丁不冲突。
+- 预处理必须 pad 到 2048×2048 灰底（本地 demo 实测：原图直传 2001 字符缺细节，
+  pad 后 4308 字符全对）。这部分在 UI add-on 里做，用 PIL 等价的 JS canvas 实现时注意
+  重采样核要一致（BICUBIC），否则贪心解码会分叉。
+
+## 本地参考
+
+- 已跑通的 demo：`S:\workspace\software\unlimited-svg-local`
+  - `tools/llama/bin/llama-server.exe`：patched 二进制（Windows，CUDA 13.5，sm_86）
+  - `tools/llama/patch/llama.cpp-unlimited-svg.patch`：原始补丁
+  - `llama_backend.py`：图片 data URL + ` SVG:` + `/v1/chat/completions` 的调用范例
+- 国内索引项目：`S:\workspace\github\shijianjs\localai-cn-sources`
+  - 复用它的 ModelScope sha256 查询、gallery/library 双格式生成脚本
+
+## 约定
+
+- 不提交二进制产物（镜像、zip、模型权重、编译中间目录）。
+- 补丁文件保留原始出处注释；适配 LocalAI pin 的改动单独说明原因。
+- 每次验证记录写到 `docs/`，写清楚"验证了什么、结论是什么、下一步是什么"。

@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Structural tests for the generated LocalAI registry files."""
+from __future__ import annotations
+
+import importlib.util
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_module(name: str, rel: str):
+    path = ROOT / rel
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_yaml(rel: str):
+    return yaml.safe_load((ROOT / rel).read_text(encoding="utf-8"))
+
+
+class ModelRegistryTests(unittest.TestCase):
+    def test_gallery_entries_use_inline_config_maps(self):
+        entries = load_yaml("models/dist/gallery.yaml")
+        self.assertEqual(len(entries), 3)
+        self.assertEqual(
+            [e["name"] for e in entries],
+            ["unlimited-svg-q4_k_m", "unlimited-svg-q5_k_m", "unlimited-svg-q8_0"],
+        )
+        for entry in entries:
+            cfg = entry["config_file"]
+            self.assertIsInstance(cfg, dict, "LocalAI GalleryModel.ConfigFile must be a map")
+            self.assertEqual(cfg["backend"], "unlimited-svg")
+            self.assertEqual(cfg["context_size"], 32768)
+            self.assertEqual(cfg["mmproj"], "mmproj-Unlimited-SVG-Q8_0.gguf")
+            self.assertEqual(cfg["options"], ["use_jinja:true"])
+            self.assertEqual(cfg["known_input_modalities"], ["text", "image"])
+            self.assertEqual(cfg["known_usecases"], ["chat", "vision"])
+            self.assertEqual(len(entry["files"]), 2)
+            for f in entry["files"]:
+                self.assertTrue(f["uri"].startswith("https://www.modelscope.cn/models/"))
+                self.assertRegex(f["sha256"], r"^[0-9a-f]{64}$")
+
+    def test_library_entries_use_inline_config_maps(self):
+        entries = load_yaml("models/dist/library.yaml")
+        self.assertEqual(len(entries), 3)
+        for entry in entries:
+            cfg = entry["model"]["configFile"]
+            self.assertIsInstance(cfg, dict)
+            self.assertEqual(cfg["backend"], "unlimited-svg")
+            self.assertEqual(entry["model"]["overrides"]["backend"], "unlimited-svg")
+
+
+class BackendRegistryTests(unittest.TestCase):
+    def test_gallery_has_meta_and_concrete_backend(self):
+        entries = load_yaml("backends/dist/gallery.yaml")
+        self.assertEqual(len(entries), 2)
+        meta, concrete = entries
+        self.assertEqual(meta["name"], "unlimited-svg")
+        self.assertEqual(meta["capabilities"], {"default": "unlimited-svg-cpu"})
+        self.assertNotIn("uri", meta)
+        self.assertEqual(concrete["name"], "unlimited-svg-cpu")
+        self.assertTrue(concrete["uri"].startswith("oci://"))
+        self.assertRegex(concrete["uri"], r":latest-[a-z0-9._-]+$")
+
+    def test_library_entries_are_valid_catalog_releases(self):
+        entries = load_yaml("backends/dist/library.yaml")
+        self.assertEqual(len(entries), 2)
+        meta, concrete = entries
+        self.assertEqual(meta["kind"], "backend")
+        self.assertEqual(meta["schemaVersion"], 1)
+        self.assertNotIn("artifact", meta)
+        self.assertEqual(meta["capabilities"], {"default": "unlimited-svg-cpu"})
+        self.assertEqual(concrete["id"], "unlimited-svg-cpu")
+        self.assertTrue(concrete["artifact"].startswith("oci://"))
+        self.assertTrue(concrete["mutable"])
+        self.assertEqual(concrete["os"], "linux")
+        self.assertEqual(concrete["arch"], "amd64")
+        self.assertRegex(concrete["version"], r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z][a-z0-9.-]*)?$")
+
+    def test_generator_rejects_non_release_image_tag(self):
+        module = load_module("backends_generate", "backends/generate.py")
+        with self.assertRaises(SystemExit):
+            module.validate_image("ghcr.io/shijianjs/localai-unlimited-svg:cpu")
+
+
+class ApplySourcesTests(unittest.TestCase):
+    def test_source_payloads(self):
+        module = load_module("apply_sources", "scripts/apply_sources.py")
+        model = module.source_payload("model", "gallery", "http://127.0.0.1:8000/")
+        self.assertEqual(model["kind"], "model")
+        self.assertEqual(model["id"], "unlimited-svg-models")
+        self.assertEqual(model["format"], "gallery")
+        self.assertEqual(
+            model["url"], "http://127.0.0.1:8000/models/dist/gallery.yaml"
+        )
+        backend = module.source_payload("backend", "library", "http://127.0.0.1:8000")
+        self.assertEqual(backend["id"], "unlimited-svg-backends-library")
+        self.assertEqual(backend["format"], "library")
+
+    def test_detect_format(self):
+        module = load_module("apply_sources_detect", "scripts/apply_sources.py")
+        self.assertEqual(module.detect_format({}, "auto"), "gallery")
+        self.assertEqual(module.detect_format({"official-models": {"enabled": True}}, "auto"), "library")
+        self.assertEqual(module.detect_format({}, "gallery"), "gallery")
+        self.assertEqual(module.detect_format({}, "library"), "library")
+
+
+if __name__ == "__main__":
+    unittest.main()
