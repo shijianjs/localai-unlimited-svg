@@ -86,3 +86,17 @@
   - 输出 8240 字符，提取出完整 `<svg>...</svg>`，保存到 `docs/verification-output/kmp-duckdb-logo.svg`
   - XML 解析通过：`viewBox="0 0 1024 1024"`，97 个元素
 - 结论：三层扩展点（gRPC 后端、模型注册表、add-on UI）全部在本地真实跑通，不再依赖模拟请求。
+
+## GPU 后端（2026-12-21）
+
+- 上面那轮是 CPU-only 后端：`build-grpc-server.sh` 写死 `-DGGML_CUDA=OFF`，`backend/dist` 里没有 `libggml-cuda.so`。LocalAI 容器本身是 `latest-gpu-nvidia-cuda-12`、能看到 RTX 3080 Ti，`n_gpu_layers=99999999` 也下发了，但 CPU 后端没有 CUDA kernel，`llama.cpp` 只能回退 CPU。实测 68.1s / 2759 tokens ≈ 40 tok/s。
+- 新增 `backend/Dockerfile.gpu` 与 `GGML_CUDA=ON` 构建路径：
+  - 复用缓存的 `localai-unlimited-svg:builder`（cmake/protobuf/grpc/jpeg 依赖齐全），只从 LocalAI GPU 镜像 `COPY /usr/local/cuda`，避开国内拉多 GB `nvidia/cuda` devel 镜像和 `apt-get update` 的极慢速度。
+  - `CUDA_ARCHITECTURES=86`（RTX 3080 Ti / sm_86），`JOBS=4`（避免 CUDA host compiler 内存爆掉）。
+  - LocalAI CUDA 镜像有 `libnvidia-ml.so.1` 但没有 `nvml.h` → 加 `backend/cuda/nvml.h` 最小声明桩（NVML 只用于 bf16 品牌探测，运行时缺库时自动走默认路径）。
+  - 链接 `grpc-server` 时缺 `libcuda.so` driver stub：LocalAI 镜像只有 CUDA runtime，没有 driver stub；ggml-cuda 的 VMM 路径会直接调 `cuMemCreate/cuMemMap` 强制链接 `libcuda.so`。加 `-DGGML_CUDA_NO_VMM=ON`，改用常规 `cudaMalloc` 分配，仍是完整 GPU 推理。这是关键一环，之前编译到 100% 在链接阶段失败。
+- 最终 `localai-unlimited-svg:gpu` 构建成功，`libggml-cuda.so` 就位；镜像 base 复用 CPU runtime（grpc/protobuf/absl 依赖齐全）并叠加 CUDA runtime。
+- 本地切换：产物提取到 `backend/dist-gpu/`，compose 把 `/opt/unlimited-svg` 挂载从 `backend/dist` 改成 `backend/dist-gpu`，`EXTERNAL_GRPC_BACKENDS` 不变。
+- 验证：debug 日志显示后端以 `CUDA : ARCHS = 860 | NO_VMM = 1` 初始化，识别到 `NVIDIA GeForce RTX 3080 Ti`，模型有 `CUDA0` offload；`nvidia-smi` 显示后端进程 PID 持有 GPU 上下文，推理时利用率约 31%。
+- 同一张图端到端：HTTP 200，18.1s（CPU 版含加载 68.1s），`prompt_tokens=1061 / completion_tokens=2406`，输出 6773 字符完整 SVG，XML 解析通过。产物 `docs/verification-output/kmp-duckdb-logo-gpu.svg`。CPU/GPU 两份 SVG 元素数不同（97 vs 74）属浮点实现差异，都合法。
+- **注意**：18.1s 含模型从磁盘加载到显存的时间；稳定态纯生成速度需连跑多轮取平均（demo 的 CUDA llama-server 是 543 tok/s）。本地镜像 `localai-unlimited-svg:gpu` 只是试水 GPU 构建，未发布到 GHCR。

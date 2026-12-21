@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="head-light" x1="256" y1="160" x2="544" y2="416" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff65a"/>
+      <stop offset=".48" stop-color="#ffdc08"/>
+      <stop offset="1" stop-color="#ff9b00"/>
+    </linearGradient>
+    <linearGradient id="body-light" x1="192" y1="480" x2="416" y2="576" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff52b"/>
+      <stop offset=".48" stop-color="#ffd000"/>
+      <stop offset="1" stop-color="#ff8b00"/>
+    </linearGradient>
+    <linearGradient id="beak-light" x1="176" y1="248" x2="208" y2="352" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffd52b"/>
+      <stop offset=".5" stop-color="#ff9b00"/>
+      <stop offset="1" stop-color="#f34b00"/>
+    </linearGradient>
+    <linearGradient id="tail-light" x1="352" y1="736" x2="768" y2="816" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0015d9"/>
+      <stop offset=".48" stop-color="#0058ff"/>
+      <stop offset="1" stop-color="#00d9ed"/>
+    </linearGradient>
+    <linearGradient id="shoulder-light" x1="576" y1="608" x2="864" y2="800" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#008aff"/>
+      <stop offset=".55" stop-color="#00b9f5"/>
+      <stop offset="1" stop-color="#0045ff"/>
+    </linearGradient>
+    <linearGradient id="shoulder-rim" x1="544" y1="576" x2="896" y2="416" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00baff"/>
+      <stop offset="1" stop-color="#00e5f5"/>
+    </linearGradient>
+    <linearGradient id="rim-light" x1="544" y1="576" x2="896" y2="416" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#008aff"/>
+      <stop offset="1" stop-color="#00d9f5"/>
+    </linearGradient>
+    <linearGradient id="wing-light" x1="352" y1="544" x2="576" y2="640" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e94cff"/>
+      <stop offset=".48" stop-color="#f16bdf"/>
+      <stop offset="1" stop-color="#ffb5a0"/>
+    </linearGradient>
+    <linearGradient id="wing-edge" x1="288" y1="736" x2="816" y2="256" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a52bff"/>
+      <stop offset=".48" stop-color="#ff8b9b"/>
+      <stop offset="1" stop-color="#ffd900"/>
+    </linearGradient>
+    <linearGradient id="eye-light" x1="304" y1="200" x2="336" y2="264" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4b4b4b"/>
+      <stop offset=".5" stop-color="#151515"/>
+      <stop offset="1" stop-color="#000"/>
+    </linearGradient>
+  </defs>
+  <g id="background">
+    <path fill="#fff" d="M0 0H1024V1024H0Z"/>
+  </g>
+  <g id="fanned-body">
+    <path fill="url(#body-light)" stroke="#ffa000" d="M288 376C224 432 176 512 173 592 168 664 200 728 256 768L384 640 512 416Z" stroke-width="4"/>
+    <path fill="#fff66a" opacity=".65" d="M280 400C224 456 192 520 184 584 176 640 192 688 216 720 192 672 184 632 192 584 200 512 240 448 288 400Z"/>
+  </g>
+  <g id="head">
+    <path fill="url(#head-light)" stroke="#ffa000" d="M208 240C224 160 288 96 368 91 448 80 520 120 555 184 576 224 584 272 571 315 552 368 496 400 432 411 368 421 304 408 264 384 224 360 200 304 208 240Z" stroke-width="4"/>
+    <path fill="#fffba0" opacity=".65" d="M216 232C240 152 299 104 368 99 416 93 464 107 496 131 456 107 416 101 376 104 304 107 248 155 224 232Z"/>
+  </g>
+  <g id="beak">
+    <path fill="url(#beak-light)" stroke="#f56b00" d="M112 256C123 243 136 256 155 256 179 256 195 243 211 237 227 230 237 243 243 259 250 274 269 283 274 299 283 320 261 344 240 352 208 363 168 352 144 336 123 323 107 299 107 277 104 267 107 261 112 256Z" stroke-width="4"/>
+    <path fill="#ffd52b" d="M115 259C128 251 139 264 160 264 184 264 200 251 216 245 227 243 232 251 237 261 219 251 203 272 176 277 149 283 128 272 115 259Z"/>
+    <path fill="#e94b00" d="M123 299C155 323 208 333 251 315 261 312 267 307 272 301 272 320 256 336 237 341 197 349 149 331 123 299Z"/>
+  </g>
+  <g id="eye">
+    <path fill="url(#eye-light)" stroke="#000" d="M355 234C355 256 339 273 318 273 297 273 281 256 281 235 281 213 297 196 318 196 339 196 355 212 355 234Z" stroke-width="3"/>
+    <path fill="#fff" d="M325 216C325 224 319 230 311 230 303 230 297 224 297 216 297 208 303 202 311 202 319 202 325 208 325 216Z"/>
+  </g>
+  <g id="lower-fold">
+    <path fill="url(#tail-light)" stroke="#0039e8" d="M288 731 480 576 784 768C816 789 827 816 800 837 784 851 757 856 728 856H320C283 856 261 837 261 805 261 776 269 752 288 731Z" stroke-width="4"/>
+    <path fill="#00b8f8" opacity=".65" d="M288 741 480 587 768 779C789 795 800 808 795 821 792 805 779 795 760 784L480 603 299 752C283 765 277 784 277 805 272 779 277 757 288 741Z"/>
+  </g>
+  <g id="wing">
+    <path fill="url(#shoulder-light)" stroke="#0050e9" d="M379 693 536 560 779 789C800 808 811 832 795 853 784 872 763 880 736 880H613C576 880 549 869 525 845Z" stroke-width="4"/>
+    <path fill="#00e5f0" opacity=".45" d="M539 571 776 795C792 811 800 827 795 840 792 821 779 808 763 795L528 581Z"/>
+  </g>
+  <g id="breast-opening">
+    <path fill="#0014c9" d="M384 693 528 832H320C293 832 277 821 277 800 277 779 293 763 312 747Z"/>
+    <path fill="#0030f1" d="M384 693 512 827H320C299 827 288 816 288 800 288 784 299 773 315 760Z"/>
+  </g>
+  <g id="sweeping-wing-tip">
+    <path fill="url(#wing-light)" stroke="#a52cff" d="M384 693 536 560 779 789C800 808 811 832 795 853 784 872 763 880 736 880H613C576 880 549 869 525 845Z" stroke-width="4"/>
+    <path fill="#00b9ff" opacity=".65" d="M384 693 536 560 544 568 395 699 533 840C555 861 581 872 613 872H736C763 872 784 864 795 845 789 869 763 880 736 880H613C576 880 549 869 525 845Z"/>
+  </g>
+  <g id="upper-fold">
+    <path fill="url(#shoulder-rim)" stroke="#008cff" d="M539 544C576 565 608 592 640 619L880 512C896 504 907 491 907 475L907 421Z" stroke-width="4"/>
+    <path fill="url(#rim-light)" d="M544 544 640 608C731 603 827 581 880 555 896 547 904 536 907 523L907 539C896 560 869 571 837 581 773 603 704 613 640 619Z"/>
+  </g>
+  <g id="upper-wing">
+    <path fill="url(#wing-light)" stroke="#ff9b00" d="M288 565 539 347C576 315 613 293 656 277L805 227C827 219 845 221 851 237 859 256 843 283 827 301L544 560 304 773C288 789 277 805 283 821 261 816 248 800 248 773V645C248 613 261 587 288 565Z" stroke-width="4"/>
+    <path fill="#fffba0" opacity=".8" d="M288 565 539 347C576 315 613 293 656 277L805 227C827 219 845 221 851 237 837 227 824 232 808 237L661 288C619 304 584 325 549 355L296 573C269 597 256 619 256 651V773C256 789 261 805 272 813 256 805 248 789 248 773V645C248 613 261 587 288 565Z"/>
+    <path fill="#ffd0b0" opacity=".65" d="M851 245C851 267 837 288 821 304L539 560 304 773C288 789 277 805 283 821 269 811 267 795 277 779L528 544 813 293C832 275 845 259 851 245Z"/>
+  </g>
+</svg>

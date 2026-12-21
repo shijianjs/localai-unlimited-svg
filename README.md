@@ -14,7 +14,7 @@
 
 | 层 | 本仓库产物 | LocalAI 机制 | 状态 |
 | --- | --- | --- | --- |
-| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | 已编译并构建 CPU 镜像，本地真实推理通过 |
+| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | CPU/GPU 双镜像均已编译，本地真实推理均通过（GPU 已验证） |
 | 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，模型源已加载，模型可调用 |
 | 工作台 UI | SVG add-on（传图、调参、批量、预览） | add-on UI + `sdk.core.fetch` | 已安装并跑通 UI/预处理；真实后端已接通 |
 

@@ -7,6 +7,7 @@ venv/
 # Build intermediates (binary blobs are never committed)
 /backend/build/
 /backend/dist/
+/backend/dist-gpu/
 /backend/llama.cpp/
 /addons/svg-workbench/dist/
 /addons/svg-workbench/ui/dist/

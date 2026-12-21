@@ -1,0 +1,41 @@
+# Build a LocalAI llama-cpp gRPC backend with Unlimited-SVG support + CUDA.
+# GPU counterpart of backend/Dockerfile (CPU-only).
+#
+# Usage (from repo root):
+#   docker build -f backend/Dockerfile.gpu \
+#     --build-context localai=/path/to/LocalAI \
+#     -t localai-unlimited-svg:gpu .
+#
+# Strategy: reuse the already-cached CPU builder image (cmake/protobuf/grpc/jpeg
+# all installed) and copy nvcc 12.8 + CUDA runtime from the locally cached
+# LocalAI GPU image. This avoids pulling multi-GB nvidia/cuda base images and
+# avoids apt-get update, both of which are very slow on mainland networks.
+# sm_86 targets the RTX 3080 Ti used for local verification.
+
+FROM localai-unlimited-svg:builder AS builder
+FROM localai/localai:latest-gpu-nvidia-cuda-12 AS cuda
+
+FROM builder AS gpu-build
+COPY --from=cuda /usr/local/cuda /usr/local/cuda
+# LocalAI's CUDA image has the NVML library but not its development header.
+COPY backend/cuda/nvml.h /usr/local/cuda/include/nvml.h
+ENV PATH=/usr/local/cuda/bin:$PATH
+ENV LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/targets/x86_64-linux/lib
+
+# Force a clean llama.cpp tree: the cached builder already contains a CPU-
+# patched tree, and prepare.sh + our patches must run exactly once.
+RUN rm -rf /work/localai/backend/cpp/llama-cpp/llama.cpp /work/repo/backend/dist
+COPY backend/patches/ /work/repo/backend/patches/
+COPY backend/cache/ /work/repo/backend/cache/
+COPY backend/build-grpc-server.sh /work/repo/backend/build-grpc-server.sh
+
+RUN LOCALAI_SRC=/work/localai GGML_CUDA=ON CUDA_ARCHITECTURES=86 JOBS=4 \
+      bash /work/repo/backend/build-grpc-server.sh
+
+# Runtime: start from the CPU runtime image (grpc/protobuf/absl libs present),
+# overwrite backend/dist with the CUDA build, and add CUDA runtime libs.
+FROM localai-unlimited-svg:cpu AS runtime
+FROM runtime
+COPY --from=cuda /usr/local/cuda /usr/local/cuda
+ENV LD_LIBRARY_PATH=/opt/unlimited-svg:/usr/local/cuda/lib64:/usr/local/cuda/targets/x86_64-linux/lib
+COPY --from=gpu-build /work/repo/backend/dist/ /opt/unlimited-svg/

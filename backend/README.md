@@ -39,9 +39,29 @@ docker build \
 所以本地挂载时整个目录都要挂进去。最终 OCI 镜像的 runtime stage 还会额外安装
 grpc/protobuf/absl/jpeg 等系统库，`/grpc-server` 负责转发到 wrapper。
 
-这是 CPU-only 的试水镜像。本地 demo 的 CUDA 构建脚本在
-`S:\workspace\software\unlimited-svg-local\scripts\build_llama.ps1`，
-要做 GPU 版可参考它的 `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86` 参数。
+### GPU 构建
+
+`backend/Dockerfile.gpu` 产出带 CUDA 的后端镜像，本地已用 RTX 3080 Ti（sm_86）验证：
+
+```bash
+docker build \
+  --build-context localai=/path/to/LocalAI \
+  -f backend/Dockerfile.gpu \
+  -t localai-unlimited-svg:gpu .
+```
+
+要点：
+- 复用缓存的 `localai-unlimited-svg:builder`（依赖齐全），只从 LocalAI CUDA 镜像 `COPY /usr/local/cuda`，
+  避免国内拉多 GB `nvidia/cuda` 基础镜像和 `apt-get update` 的极慢速度。CUDA 版本需与 LocalAI 镜像一致（12.8）。
+- `build-grpc-server.sh` 用 `GGML_CUDA=ON CUDA_ARCHITECTURES=86 JOBS=4` 驱动编译。
+- 两个国内镜像特有的坑，已由仓库文件解决：
+  - LocalAI CUDA 镜像没有 `nvml.h` → `backend/cuda/nvml.h` 提供最小声明桩。
+  - 镜像只有 CUDA runtime 没有 driver stub → `-DGGML_CUDA_NO_VMM=ON` 绕开 `libcuda.so` 链接，
+    用常规 `cudaMalloc` 分配，仍是完整 GPU 推理。
+- 产物在 `backend/dist-gpu/`（`.gitignore` 已排除）；本地把它挂到 `/opt/unlimited-svg` 即可走 GPU。
+
+本地 demo 的 CUDA 构建脚本在 `S:\workspace\software\unlimited-svg-local\scripts\build_llama.ps1`，
+其 `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86` 与这里的思路一致。
 
 ## 挂载到 LocalAI
 

@@ -8,7 +8,10 @@
 #
 # Usage (from this repository root):
 #   bash backend/build-grpc-server.sh
-# Output: backend/dist/grpc-server (Linux x86_64, CPU)
+# Output: backend/dist/grpc-server (Linux x86_64)
+#
+# GPU build:
+#   GGML_CUDA=ON CUDA_ARCHITECTURES=86 JOBS=4 bash backend/build-grpc-server.sh
 
 set -euo pipefail
 
@@ -102,14 +105,29 @@ if(NOT TARGET protobuf::libprotobuf)\
     INTERFACE_INCLUDE_DIRECTORIES "${Protobuf_INCLUDE_DIRS}")\
 endif()' "$GRPC_CMAKE"
 
+GGML_CUDA="${GGML_CUDA:-OFF}"
+CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-86}"
+JOBS="${JOBS:-$(nproc)}"
+
+CMAKE_EXTRA=()
+if [ "$GGML_CUDA" = "ON" ]; then
+  CMAKE_EXTRA+=("-DCMAKE_CUDA_ARCHITECTURES=$CUDA_ARCHITECTURES")
+  # The LocalAI image ships only the CUDA runtime (libcudart), no driver stub
+  # (libcuda.so). ggml-cuda's VMM path calls cuMemCreate/cuMemMap directly and
+  # forces a link against libcuda.so, which is not present at build time.
+  # NO_VMM uses ordinary cudaMalloc instead; still full GPU inference.
+  CMAKE_EXTRA+=("-DGGML_CUDA_NO_VMM=ON")
+fi
+
 mkdir -p build
 cd build
 cmake .. \
-  -DGGML_CUDA=OFF \
+  -DGGML_CUDA="$GGML_CUDA" \
+  "${CMAKE_EXTRA[@]}" \
   -DLLAMA_BUILD_TESTS=OFF \
   -DLLAMA_BUILD_EXAMPLES=OFF \
   -DCMAKE_BUILD_TYPE=Release
-cmake --build . --config Release --target grpc-server -j "$(nproc)"
+cmake --build . --config Release --target grpc-server -j "$JOBS"
 
 echo "==> 4/4 Install binary and shared libraries"
 # We are inside llama.cpp/build, so the CMake output directory is ./bin.
