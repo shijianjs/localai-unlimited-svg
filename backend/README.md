@@ -20,11 +20,24 @@ LOCALAI_SRC=/path/to/LocalAI bash backend/build-grpc-server.sh
 # 产出 backend/dist/grpc-server
 ```
 
-Docker（不需要本地源码）：
+Docker（不需要把 LocalAI 源码放进仓库；用命名构建上下文指向本地源码）：
 
 ```bash
-docker build -f backend/Dockerfile -t localai-unlimited-svg:cpu .
+docker build \
+  --build-context localai=/path/to/LocalAI \
+  -f backend/Dockerfile \
+  -t localai-unlimited-svg:cpu .
 ```
+
+`build-grpc-server.sh` 优先使用 `backend/cache/llama.cpp-<pin>.tar.gz`（宿主机预下载、放入构建上下文），
+没有缓存时才按 gh-proxy 优先、GitHub 直连回退下载，并先 `tar -tzf` 校验完整性。
+之后手工执行 LocalAI 的 `prepare.sh` 套上 69 个补丁，最后套本项目的两个补丁。
+这样绕开容器里不稳定的 `git fetch`。CPU 试水构建只用于验证编译链，实际推理建议换成 CUDA 构建。
+
+产物不是一个裸 ELF：`backend/dist/` 里包含 `grpc-server` wrapper、真实 `grpc-server.bin`
+和 `libggml*/libllama*/libmtmd*` 动态库。wrapper 会设置 `LD_LIBRARY_PATH`，
+所以本地挂载时整个目录都要挂进去。最终 OCI 镜像的 runtime stage 还会额外安装
+grpc/protobuf/absl/jpeg 等系统库，`/grpc-server` 负责转发到 wrapper。
 
 这是 CPU-only 的试水镜像。本地 demo 的 CUDA 构建脚本在
 `S:\workspace\software\unlimited-svg-local\scripts\build_llama.ps1`，

@@ -26,11 +26,57 @@ fi
 mkdir -p "$OUT_DIR"
 
 echo "==> 1/4 Fetch llama.cpp pin and prepare LocalAI's grpc-server tree"
-# `llama.cpp/tools/grpc-server` target runs prepare.sh, which applies LocalAI's
-# own patches and copies the gRPC server sources into llama.cpp/tools/grpc-server.
-make -C "$BACKEND_DIR" llama.cpp/tools/grpc-server
-
 LLAMA_DIR="$BACKEND_DIR/llama.cpp"
+LLAMA_PIN="$(sed -n 's/^LLAMA_VERSION?=//p' "$BACKEND_DIR/Makefile" | tr -d '\r' | head -n 1)"
+TARBALL="$BACKEND_DIR/llama.cpp-${LLAMA_PIN}.tar.gz"
+
+# git fetch from GitHub is unreliable from mainland China (TLS resets). The
+# pinned source archive is identical for our purposes, and prepare.sh only
+# uses `git rev-parse` for a cache-key suffix (it has an `unknown` fallback).
+# Prefer a pre-downloaded archive copied into the build context; fall back to
+# gh-proxy and direct GitHub. Every candidate is verified with tar -tzf before
+# use, because proxy downloads can be silently truncated.
+if [ ! -f "$LLAMA_DIR/CMakeLists.txt" ]; then
+  rm -rf "$LLAMA_DIR"
+  mkdir -p "$LLAMA_DIR"
+  CACHE_DIR="${LLAMA_TARBALL_CACHE:-$ROOT/backend/cache}"
+  LOCAL_TARBALL="$(find "$CACHE_DIR" -maxdepth 1 -name "llama.cpp-${LLAMA_PIN}.tar.gz" -print -quit 2>/dev/null || true)"
+  fetched=0
+  if [ -n "$LOCAL_TARBALL" ] && tar -tzf "$LOCAL_TARBALL" >/dev/null 2>&1; then
+    echo "using cached source archive: $LOCAL_TARBALL"
+    cp "$LOCAL_TARBALL" "$TARBALL"
+    fetched=1
+  fi
+  if [ "$fetched" -ne 1 ]; then
+    URLS=(
+      "https://gh-proxy.com/https://github.com/ggerganov/llama.cpp/archive/${LLAMA_PIN}.tar.gz"
+      "https://github.com/ggerganov/llama.cpp/archive/${LLAMA_PIN}.tar.gz"
+    )
+    for url in "${URLS[@]}"; do
+      echo "trying $url"
+      if curl -fL --retry 3 --connect-timeout 20 -o "$TARBALL" "$url" \
+         && tar -tzf "$TARBALL" >/dev/null 2>&1; then
+        fetched=1
+        break
+      fi
+    done
+  fi
+  if [ "$fetched" -ne 1 ]; then
+    echo "failed to obtain a valid llama.cpp source archive" >&2
+    exit 1
+  fi
+  tar -xzf "$TARBALL" -C "$LLAMA_DIR" --strip-components=1
+  rm -f "$TARBALL"
+fi
+
+# LocalAI's Makefile creates this directory before running prepare.sh; do the
+# same here. prepare.sh applies LocalAI's 69 patches and copies the gRPC
+# server sources into llama.cpp/tools/grpc-server.
+mkdir -p "$LLAMA_DIR/tools/grpc-server"
+(
+  cd "$BACKEND_DIR"
+  bash prepare.sh
+)
 
 echo "==> 2/4 Apply Unlimited-SVG patches on top of LocalAI's tree"
 cd "$LLAMA_DIR"
@@ -38,6 +84,24 @@ patch -p1 --forward < "$PATCH_DIR/0200-unlimited-svg-upstream-clean.patch"
 patch -p1 --forward < "$PATCH_DIR/0201-unlimited-svg-localai-pin.patch"
 
 echo "==> 3/4 Configure and build grpc-server (CPU)"
+
+# Ubuntu 24.04's libprotobuf-dev does not ship the CMake config package that
+# LocalAI's grpc-server CMakeLists requires. Use CMake's FindProtobuf module
+# instead and expose the target name the rest of the file expects.
+GRPC_CMAKE="$LLAMA_DIR/tools/grpc-server/CMakeLists.txt"
+GRPC_SERVER_CPP="$LLAMA_DIR/tools/grpc-server/grpc-server.cpp"
+sed -i 's/find_package(Protobuf CONFIG REQUIRED)/find_package(Protobuf REQUIRED)/' "$GRPC_CMAKE"
+# LocalAI master has a typo: std::optional<std::string> has no .empty().
+# The condition means "no explicit grpc servers option was supplied".
+sed -i 's/grpc_servers_option\.empty()/!grpc_servers_option.has_value()/' "$GRPC_SERVER_CPP"
+sed -i '/find_package(gRPC CONFIG REQUIRED)/a\
+if(NOT TARGET protobuf::libprotobuf)\
+  add_library(protobuf::libprotobuf UNKNOWN IMPORTED)\
+  set_target_properties(protobuf::libprotobuf PROPERTIES\
+    IMPORTED_LOCATION "${Protobuf_LIBRARY}"\
+    INTERFACE_INCLUDE_DIRECTORIES "${Protobuf_INCLUDE_DIRS}")\
+endif()' "$GRPC_CMAKE"
+
 mkdir -p build
 cd build
 cmake .. \
@@ -47,7 +111,19 @@ cmake .. \
   -DCMAKE_BUILD_TYPE=Release
 cmake --build . --config Release --target grpc-server -j "$(nproc)"
 
-echo "==> 4/4 Install binary"
-cp build/bin/grpc-server "$OUT_DIR/grpc-server"
-ls -lh "$OUT_DIR/grpc-server"
+echo "==> 4/4 Install binary and shared libraries"
+# We are inside llama.cpp/build, so the CMake output directory is ./bin.
+cp bin/grpc-server "$OUT_DIR/grpc-server.bin"
+cp bin/*.so* "$OUT_DIR/"
+cat > "$OUT_DIR/grpc-server" <<'EOF'
+#!/bin/sh
+# External-backend entry point: LocalAI executes this path directly. Keep the
+# patched llama.cpp shared libraries next to the binary instead of polluting
+# the host process LD_LIBRARY_PATH.
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+LD_LIBRARY_PATH="$DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  exec "$DIR/grpc-server.bin" "$@"
+EOF
+chmod +x "$OUT_DIR/grpc-server"
+ls -lh "$OUT_DIR/grpc-server" "$OUT_DIR/grpc-server.bin"
 echo "Done: $OUT_DIR/grpc-server"

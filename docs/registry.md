@@ -24,6 +24,7 @@ backends/dist/library.yaml     # 同上的 library 格式
 - `config_file` / `configFile` 必须是 **YAML 映射**，不是转义字符串。LocalAI 的 `GalleryModel.ConfigFile` 是 `map[string]any`，字符串会让整份源无法解析。
 - `backend: unlimited-svg` 指向本项目的引擎别名。
 - `options: ["use_jinja:true"]` 对应本地 demo 的 `--jinja`，让 GGUF 内的 `deepseek-ocr` chat template 生效。
+- `template.use_tokenizer_template: true` 同样关键。缺了它时 LocalAI 用自己的默认模板，不插入 `<image>` 媒体标记，后端会在 `mtmd_tokenize` 阶段报 `number of media markers in text (0) does not match number of bitmaps (1)`。
 - 两份 GGUF 都走 ModelScope `resolve/master`，sha256 固定。
 
 ### 后端条目要点

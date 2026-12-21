@@ -26,6 +26,8 @@
       temperature: 0
       options:
       - use_jinja:true
+      template:
+        use_tokenizer_template: true
     files:
     - filename: Unlimited-SVG-Q4_K_M.gguf
       sha256: d03987db3187d1ccfd7dfe4da7b8520b976783c3c16db1fadb9f22cbc409dada
@@ -70,6 +72,8 @@
       temperature: 0
       options:
       - use_jinja:true
+      template:
+        use_tokenizer_template: true
     files:
     - filename: Unlimited-SVG-Q5_K_M.gguf
       sha256: 9f0fac8babd1f08ef6fec50e78f5d7d3d1dbc40f2f38f2de2a354eab5d20cfd9
@@ -114,6 +118,8 @@
       temperature: 0
       options:
       - use_jinja:true
+      template:
+        use_tokenizer_template: true
     files:
     - filename: Unlimited-SVG-Q8_0.gguf
       sha256: a47f8708d3c2c3a1f66a028143d87d03d3a0a518e0c79516fe7ed31e66553843

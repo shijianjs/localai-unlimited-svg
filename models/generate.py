@@ -51,6 +51,10 @@ def config_body(main: str, mmproj: str) -> dict:
         # The local demo passes --jinja; the GGUF carries the deepseek-ocr
         # chat template. Without this the prompt shape drifts from the demo.
         "options": ["use_jinja:true"],
+        # Critical: LocalAI's default template emits no <image> media marker.
+        # mtmd_tokenize then fails with "number of media markers in text (0)
+        # does not match number of bitmaps (1)". Delegate to the GGUF template.
+        "template": {"use_tokenizer_template": True},
     }
 
 

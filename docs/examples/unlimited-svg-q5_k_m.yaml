@@ -1,0 +1,23 @@
+# Local model config for the local verification setup.
+# Paths must be relative to LocalAI's MODEL_PATH (usually /models); absolute
+# paths outside that directory are rejected as invalid.
+# Copy this file into MODEL_PATH and place/symlink both GGUFs there.
+backend: unlimited-svg
+name: unlimited-svg-q5_k_m
+context_size: 32768
+mmproj: mmproj-Unlimited-SVG-Q8_0.gguf
+known_input_modalities:
+  - text
+  - image
+known_usecases:
+  - chat
+  - vision
+temperature: 0
+options:
+  - use_jinja:true
+template:
+  # Delegate templating to the GGUF's own deepseek-ocr template, otherwise
+  # LocalAI's default template emits no media marker and mtmd_tokenize fails.
+  use_tokenizer_template: true
+parameters:
+  model: Unlimited-SVG-Q5_K_M.gguf

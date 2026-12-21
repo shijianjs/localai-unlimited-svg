@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="head-light" x1="256" y1="160" x2="544" y2="416" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff65a"/>
+      <stop offset=".48" stop-color="#ffdc08"/>
+      <stop offset="1" stop-color="#ff9b00"/>
+    </linearGradient>
+    <linearGradient id="head-rim" x1="256" y1="112" x2="464" y2="352" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffbc0"/>
+      <stop offset="1" stop-color="#ffe94a"/>
+    </linearGradient>
+    <linearGradient id="beak-shading" x1="176" y1="240" x2="208" y2="352" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffd52b"/>
+      <stop offset=".5" stop-color="#ff8b00"/>
+      <stop offset="1" stop-color="#ed4b00"/>
+    </linearGradient>
+    <linearGradient id="body-light" x1="192" y1="480" x2="368" y2="576" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff34b"/>
+      <stop offset=".45" stop-color="#ffd000"/>
+      <stop offset="1" stop-color="#ff9b00"/>
+    </linearGradient>
+    <linearGradient id="body-shadow" x1="224" y1="576" x2="352" y2="672" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffd900"/>
+      <stop offset="1" stop-color="#ff9b00"/>
+    </linearGradient>
+    <linearGradient id="fin-light" x1="448" y1="672" x2="704" y2="864" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0050f5"/>
+      <stop offset=".48" stop-color="#008cff"/>
+      <stop offset="1" stop-color="#00e5ed"/>
+    </linearGradient>
+    <linearGradient id="upper-cylinder" x1="544" y1="480" x2="912" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0030d9"/>
+      <stop offset=".35" stop-color="#0069f8"/>
+      <stop offset=".8" stop-color="#00b9f5"/>
+      <stop offset="1" stop-color="#0095ff"/>
+    </linearGradient>
+    <linearGradient id="lower-cylinder" x1="544" y1="672" x2="912" y2="672" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0030d8"/>
+      <stop offset=".55" stop-color="#0065ff"/>
+      <stop offset="1" stop-color="#00b8f8"/>
+    </linearGradient>
+    <linearGradient id="cylinder-cap" x1="640" y1="368" x2="816" y2="464" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00b9f4"/>
+      <stop offset="1" stop-color="#5cecff"/>
+    </linearGradient>
+    <linearGradient id="swept-body" x1="544" y1="304" x2="544" y2="832" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff12b"/>
+      <stop offset=".2" stop-color="#ffd51b"/>
+      <stop offset=".4" stop-color="#ff8b9c"/>
+      <stop offset=".57" stop-color="#e65af0"/>
+      <stop offset=".78" stop-color="#a13cff"/>
+      <stop offset="1" stop-color="#3c2bff"/>
+    </linearGradient>
+    <linearGradient id="sweeping-edge" x1="288" y1="736" x2="816" y2="288" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4b2bff"/>
+      <stop offset=".35" stop-color="#d34cff" stop-opacity=".65"/>
+      <stop offset=".7" stop-color="#ffb8a0"/>
+      <stop offset="1" stop-color="#ffdf00"/>
+    </linearGradient>
+    <linearGradient id="sweep-outline" x1="288" y1="800" x2="816" y2="288" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3b2bff"/>
+      <stop offset=".5" stop-color="#ffb4d8"/>
+      <stop offset="1" stop-color="#ffb000"/>
+    </linearGradient>
+    <radialGradient id="eye-shading" cx=".32" cy=".22" r=".8">
+      <stop stop-color="#4b4b4b"/>
+      <stop offset=".5" stop-color="#171717"/>
+      <stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <linearGradient id="toe-shading" x1="160" y1="240" x2="192" y2="320" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffd52b"/>
+      <stop offset="1" stop-color="#ff7900"/>
+    </linearGradient>
+  </defs>
+  <g id="background">
+    <path fill="#fff" d="M0 0H1024V1024H0Z"/>
+  </g>
+  <g id="bird-body">
+    <path fill="url(#body-light)" stroke="#ffa000" d="M288 384C224 432 176 512 173 592 168 656 197 720 248 768L352 672 480 464Z" stroke-width="4"/>
+    <path fill="url(#body-shadow)" d="M288 400C240 448 208 512 200 576 189 640 208 704 248 752L336 656 416 464Z"/>
+  </g>
+  <g id="bird-head">
+    <path fill="url(#head-light)" stroke="#ffa000" d="M208 240C224 160 288 96 368 91 448 83 512 120 549 181 576 224 584 272 571 315 552 368 496 400 432 411 368 421 304 408 264 384 224 360 200 304 208 240Z" stroke-width="4"/>
+    <path fill="url(#head-rim)" d="M213 240C232 160 291 101 368 96 440 91 499 123 533 173 491 123 435 101 376 104 301 107 245 160 224 240 216 272 219 307 232 336 213 307 205 275 213 240Z"/>
+  </g>
+  <g id="cardinal-beak">
+    <path fill="url(#beak-shading)" stroke="#ed6500" d="M112 261C123 245 139 256 155 256 176 256 192 245 208 237 224 229 235 240 243 256 251 272 269 283 275 299 283 315 267 331 251 341 224 360 187 360 157 347 133 336 123 320 117 301 107 288 101 272 112 261Z" stroke-width="4"/>
+    <path fill="url(#toe-shading)" d="M115 261C128 251 141 264 160 264 181 264 197 251 213 243 224 237 232 245 240 259 248 275 261 285 267 296 240 315 208 320 176 312 144 304 123 288 115 261Z"/>
+    <path fill="#e94b00" d="M123 304C160 328 213 336 261 315 245 336 213 344 181 336 155 331 136 320 123 304Z"/>
+  </g>
+  <g id="eye">
+    <path fill="url(#eye-shading)" stroke="#080808" d="M357 235C357 256 341 274 320 274 299 274 282 256 282 235 282 213 299 197 320 197 341 197 357 213 357 235Z" stroke-width="4"/>
+    <path fill="#fff" d="M325 213C325 221 319 227 311 227 303 227 297 221 297 213 297 205 303 200 311 200 319 200 325 205 325 213Z"/>
+  </g>
+  <g id="lower-stacked-cylinder">
+    <path fill="url(#lower-cylinder)" stroke="#0035d8" d="M544 672 907 651V731C907 768 843 800 763 805 672 811 581 789 552 752Z" stroke-width="4"/>
+    <path fill="#00b8ff" d="M560 688C640 720 827 720 904 667V680C827 731 645 731 560 699Z"/>
+    <path fill="url(#cylinder-cap)" d="M544 576C544 544 629 517 736 517 837 517 907 539 907 571V635C907 672 832 699 736 699 635 699 544 672 544 635Z"/>
+    <path fill="#0035d5" d="M549 635C581 672 661 688 741 688 821 688 880 667 907 640V651C875 688 805 704 736 704 651 704 576 683 549 651Z"/>
+    <path fill="#5ceaff" opacity=".65" d="M576 576C640 603 827 603 891 565 864 603 661 613 576 584Z"/>
+  </g>
+  <g id="middle-stacked-cylinder">
+    <path fill="url(#lower-cylinder)" stroke="#0034d8" d="M544 512H907V629C907 667 832 699 736 699 635 699 544 667 544 629Z" stroke-width="4"/>
+    <path fill="#00baff" d="M549 544C608 581 827 592 904 539V552C827 603 613 592 549 557Z"/>
+    <path fill="url(#cylinder-cap)" stroke="#0050e8" d="M544 416H907V501C907 539 827 571 736 571 635 571 544 539 544 501Z" stroke-width="4"/>
+  </g>
+  <g id="upper-stacked-cylinder">
+    <path fill="url(#upper-cylinder)" stroke="#0075f5" d="M544 400H907V501C907 539 827 571 736 571 635 571 544 539 544 501Z" stroke-width="4"/>
+    <path fill="#00c9ff" d="M549 443C608 469 827 469 904 421V432C827 480 608 480 549 453Z"/>
+    <path fill="url(#cylinder-cap)" stroke="#0089f8" d="M544 400C544 368 629 352 736 352 827 352 907 373 907 405 907 437 827 464 736 464 635 464 544 437 544 400Z" stroke-width="4"/>
+    <path fill="#a0f8ff" opacity=".65" d="M576 379C640 357 768 357 837 373 875 381 896 392 896 405 885 384 805 368 736 368 672 368 613 373 576 384Z"/>
+  </g>
+  <g id="swept-wing-shadow">
+    <path fill="#0026d8" stroke="#0030d9" d="M384 688 539 827H315C288 827 272 811 272 789Z" stroke-width="4"/>
+  </g>
+  <g id="swept-wing">
+    <path fill="url(#fin-light)" stroke="#003bea" d="M384 688 539 560 784 800C805 821 811 843 795 859 784 875 763 880 736 880H613C576 880 549 869 528 848Z" stroke-width="5"/>
+    <path fill="#00c9ff" opacity=".45" d="M389 688 539 565 779 800C795 816 805 832 800 845 800 827 784 811 773 800L539 576 397 696Z"/>
+  </g>
+  <g id="swept-wing-outline">
+    <path fill="url(#sweeping-edge)" stroke="url(#sweep-outline)" stroke-linejoin="round" d="M256 800V645C256 613 267 592 293 565L539 331C576 299 613 283 656 269L811 224C832 219 848 224 851 240 859 267 832 299 805 325L315 773C293 792 283 805 288 816 269 816 256 811 256 800Z" stroke-width="5"/>
+    <path fill="#fff" opacity=".35" d="M267 640C267 613 277 592 301 571L544 336C581 304 619 288 661 275L816 232C832 227 843 229 845 240 837 235 827 235 816 240L661 283C619 296 584 312 552 341L307 576C283 597 272 616 267 640Z"/>
+  </g>
+</svg>

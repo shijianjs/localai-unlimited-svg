@@ -40,6 +40,7 @@ class ModelRegistryTests(unittest.TestCase):
             self.assertEqual(cfg["context_size"], 32768)
             self.assertEqual(cfg["mmproj"], "mmproj-Unlimited-SVG-Q8_0.gguf")
             self.assertEqual(cfg["options"], ["use_jinja:true"])
+            self.assertEqual(cfg["template"], {"use_tokenizer_template": True})
             self.assertEqual(cfg["known_input_modalities"], ["text", "image"])
             self.assertEqual(cfg["known_usecases"], ["chat", "vision"])
             self.assertEqual(len(entry["files"]), 2)
@@ -54,6 +55,7 @@ class ModelRegistryTests(unittest.TestCase):
             cfg = entry["model"]["configFile"]
             self.assertIsInstance(cfg, dict)
             self.assertEqual(cfg["backend"], "unlimited-svg")
+            self.assertEqual(cfg["template"], {"use_tokenizer_template": True})
             self.assertEqual(entry["model"]["overrides"]["backend"], "unlimited-svg")
 
 

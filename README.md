@@ -14,9 +14,9 @@
 
 | 层 | 本仓库产物 | LocalAI 机制 | 状态 |
 | --- | --- | --- | --- |
-| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | 补丁与构建脚本已就位，镜像未发布 |
-| 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，待本地加载验证 |
-| 工作台 UI | SVG add-on（传图、调参、批量、预览） | add-on UI + `sdk.core.fetch` | 已安装并跑通 UI/预处理/模拟请求；待真实后端 |
+| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | 已编译并构建 CPU 镜像，本地真实推理通过 |
+| 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，模型源已加载，模型可调用 |
+| 工作台 UI | SVG add-on（传图、调参、批量、预览） | add-on UI + `sdk.core.fetch` | 已安装并跑通 UI/预处理；真实后端已接通 |
 
 ## 为什么需要补丁
 
@@ -69,6 +69,20 @@ python scripts/install_addon.py --url http://localhost:6547
 ```
 
 add-on 的设计、请求形态、图像预处理和已验证边界见 `docs/addon.md`。
+
+端到端验证（真实图 → 真实 patched 后端 → SVG）：
+
+```bash
+PYTHONPATH=/path/to/unlimited-svg-local \
+  python scripts/verify_e2e.py \
+  --url http://localhost:6547 \
+  --image /path/to/input.png \
+  --out output.svg
+```
+
+模型配置必须放在 LocalAI 的 `MODEL_PATH` 内，并开启 `template.use_tokenizer_template: true`，
+否则 `mtmd_tokenize` 会因缺少图片标记失败。示例见 `docs/examples/unlimited-svg-q5_k_m.yaml`。
+完整验证记录见 `docs/verification.md`。
 
 ## 相关链接
 
