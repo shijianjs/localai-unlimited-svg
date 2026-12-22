@@ -43,7 +43,7 @@ class ReplayPlayer {
     this.range = el('input', { type: 'range', min: '0', max: '0', value: '0',
       onInput: () => { this.pause(); this.seek(Number(this.range.value)) } })
     this.frameText = el('span', { class: 'ish-meta' })
-    this.root = el('div', { class: 'ish-replay-body' },
+    this.root = el('ish-replay', { class: 'ish-replay-body' },
       el('div', { class: 'ish-replay-stage' }, this.hostEl),
       el('div', { class: 'ish-replay-bar' },
         el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
@@ -160,7 +160,7 @@ export class DetailModal {
       title: '关闭', 'aria-label': '关闭', onClick: () => this.onClose() }, icon('lucide:x'))
     this.info = el('div', { class: 'ish-detail-info' })
 
-    const tabs = el('div', { class: 'ish-tabs', role: 'tablist', 'aria-label': '详情视图' })
+    const tabs = el('ish-tabs', { class: 'ish-tabs', role: 'tablist', 'aria-label': '详情视图' })
     for (const t of TABS) {
       const btn = el('button', { type: 'button', class: 'ish-tab', role: 'tab',
         onClick: () => this.setTab(t.id) }, t.label)
@@ -195,7 +195,7 @@ export class DetailModal {
         el('div', { class: 'ish-detail-head' }, this.nameNode, closeBtn),
         this.info, tabs,
         el('div', { class: 'ish-modal-body' }, previewPane, comparePane, sourcePane, replayPane)))
-    this.root = el('div', { class: 'ish-modal', role: 'dialog', 'aria-modal': 'true',
+    this.root = el('ish-detail', { class: 'ish-modal', role: 'dialog', 'aria-modal': 'true',
       onClick: (e: Event) => { if (e.target === this.root) this.onClose() } }, box)
     setClass(this.root, 'ish-hidden', true)
   }

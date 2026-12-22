@@ -17,6 +17,15 @@
   box-sizing: border-box;
 }
 
+/* Custom elements default to display:inline; give the semantic tags a block
+   baseline so layout never relies on a parent's blockification. The .ish-*
+   class rules below/elsewhere refine each one to flex/grid as needed. */
+ish-app, ish-header, ish-settings, ish-tabs, ish-toolbar, ish-workspace,
+ish-grid, ish-card, ish-attempt, ish-live-card, ish-history, ish-history-card,
+ish-detail, ish-replay {
+  display: block;
+}
+
 .ish-page {
   display: flex;
   flex-direction: column;

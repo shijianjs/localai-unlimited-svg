@@ -48,7 +48,7 @@ export class SettingsBar {
     const modelField = this.makeField('模型', modelRow, 'svgwb-model-field')
 
     const fields = PARAMS.map((p) => this.makeParam(p))
-    this.root = el('section', { class: 'ish-section' },
+    this.root = el('ish-settings', { class: 'ish-section' },
       el('div', { class: 'ish-section__head' },
         el('h2', { class: 'ish-section__title' }, '生成参数'),
         el('p', { class: 'ish-section__desc' }, '模型与采样参数，作用于每一次生成'),

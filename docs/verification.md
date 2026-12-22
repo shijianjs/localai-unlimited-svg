@@ -230,3 +230,9 @@
 - 实现：按业务语义拆 `settings/`、`workspace/`、`history-view/`、`detail/`、`shared/`、`domain/`；每份 `.css` 经 esbuild `loader: { '.css': 'text' }` 内联并惰性建一份 `CSSStyleSheet`，一次性 adopt 进 shadow root；manifest 移除 `ui.css`；`sdk.d.ts` 瘦身到仅桥接所需字段。全保留：卡片按 id 用 Map 复用，`setAttempt`/`setRecord` 对同引用短路，流式 tick 不重建已完成卡片。
 - 关键修复：① primary 按钮前景必须用 `--dk-on-accent`（误用 `--dk-accent-text` 导致与 `--dk-accent` 背景几乎同色、文字不可见）；② 详情弹窗补 `document` Escape 监听（幂等、关闭解绑）；③ 工作区查看 attempt 时透传 `item` 作为 source，否则对比 tab 没有原图。
 - 验证：`npm run typecheck` + `npm run build` 通过（bundle 136.8KB，0 顶层 import、无 `from 'react'`/`require()`、含 `attachShadow`/`adoptedStyleSheets`/`iconify-icon`）；zip 安装 generation 16；Playwright `check_native.mjs` 全流程通过——shadow root + 5 份 adopted sheet、iconify 6 图标全加载、primary 按钮白字、真实 GPU 生成（T1 4642 chars）、详情 1280×824 关闭按钮距右 18px、对比两栏 592×592、源码 2421 chars、回放 47 帧、Escape 关闭、历史 1 条带缩略图，`errors: []`；恢复 compose 授权开关后 generation 16 保留。
+
+## 语义标签名 <ish-*>（2026-12-23）
+
+- 用户反馈：喜欢自定义元素标签名带来的「F12 一目了然、整齐、便于 debug」，且注册不麻烦——`ktjs-dom-kit` 的 `DefineIfMissing.kt` 也只是 `if (customElements.get(name) != null) return; customElements.define(name, ref)` 这样一个小方法；`ui-code-style/references/elements.md` 亦约定 `defineIfMissing` 便于重复 import。
+- 实现：`ui/src/shared/tags.ts` 声明 14 个 `<ish-*>` 标签 + `defineIfMissing` / `defineTags`（`createAddon` 入口调用一次）；各业务区块的容器从 `<div class="ish-*">` 换成对应语义标签并保留 class。`ish-*` 是 light-DOM 语义容器，整页仍只在一个 shadow root 装配样式；自定义元素默认 `display: inline`，故 `base.css` 给所有 `ish-*` 标签补 `display: block` 兜底，具体布局由 `.ish-*` 类规则覆盖。
+- 验证：typecheck/build 通过（bundle 137.8KB）；zip 安装 generation 17；F12 树确认 14 标签注册、`<ish-app>` 下按区块分层；`check_native.mjs` 全流程复测通过（真实 GPU 生成、对比两栏 592×592、回放 56 帧、Escape 关闭、历史 1 条），`errors: []`；恢复 compose 授权开关后 generation 17 保留。

@@ -45,7 +45,7 @@ class HistoryCard {
     this.actions = el('span', { class: 'ish-attempt-actions' })
     this.preview = el('button', { type: 'button', class: 'ish-preview', title: '点击查看详情',
       onClick: () => this.host.onView(this.record) })
-    this.root = el('article', { class: 'ish-hcard' },
+    this.root = el('ish-history-card', { class: 'ish-hcard' },
       el('div', { class: 'ish-hcard-top' }, this.thumb,
         el('div', { class: 'ish-hcard-info' }, this.nameNode, this.metaNode)),
       el('div', { class: 'ish-attempt-head' }, this.seq, this.headMeta, this.actions),
@@ -108,9 +108,9 @@ export class HistoryView {
       icon('lucide:clock'),
       el('h3', { class: 'ish-empty__title' }, '还没有历史记录'),
       el('p', { class: 'ish-empty__text' }, '在「工作区」生成 SVG 后，结果会自动归档到这里，刷新页面也不会丢。'))
-    this.grid = el('div', { class: 'ish-grid' })
-    this.root = el('div', { class: 'ish-history' },
-      el('div', { class: 'ish-toolbar' },
+    this.grid = el('ish-grid', { class: 'ish-grid' })
+    this.root = el('ish-history', { class: 'ish-history' },
+      el('ish-toolbar', { class: 'ish-toolbar' },
         el('div', { class: 'ish-actions' }, this.clearBtn), this.hint),
       this.empty, this.grid)
   }

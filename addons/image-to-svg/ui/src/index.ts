@@ -8,6 +8,7 @@
 
 import 'iconify-icon'
 import { el, setText, setClass } from './shared/dom'
+import { defineTags } from './shared/tags'
 import { adopt, allSheets } from './shared/sheet'
 import { SettingsBar } from './settings/settings'
 import { WorkspaceView } from './workspace/workspace'
@@ -136,14 +137,14 @@ class App {
       onCopy: (svg) => { void this.copyInline(svg) },
     })
 
-    const root = el('div', { class: 'ish-page',
+    const root = el('ish-app', { class: 'ish-page',
       onDragOver: (e: Event) => e.preventDefault(),
       onDrop: (e: Event) => {
         e.preventDefault()
         if (!this.busy) this.addFiles((e as DragEvent).dataTransfer?.files || null)
       } },
       this.fileInput,
-      el('header', { class: 'ish-header' },
+      el('ish-header', { class: 'ish-header' },
         el('h1', { class: 'ish-header__title' }, '图片转 SVG'),
         el('p', { class: 'ish-header__supporting' },
           '上传图片，按 2048×2048 灰底输入调用 Unlimited-SVG，流式预览 SVG 生成过程并支持回放。同一张图可反复生成，也可一次批量跑多张；完成的 SVG 自动归档到「历史」，刷新不丢。')),
@@ -204,7 +205,7 @@ class App {
   }
 
   private makeTabs(): HTMLElement {
-    const strip = el('div', { class: 'ish-tabs', role: 'tablist', 'aria-label': '工作视图' })
+    const strip = el('ish-tabs', { class: 'ish-tabs', role: 'tablist', 'aria-label': '工作视图' })
     const tabs: Array<[MainTab, string]> = [['work', '工作区'], ['history', '历史']]
     for (const [id, label] of tabs) {
       const btn = el('button', { type: 'button', class: 'ish-tab', role: 'tab',
@@ -598,6 +599,7 @@ class App {
 
 /** LocalAI add-on factory. Only this bridge touches sdk.React. */
 export function createAddon(sdk: AddonSdk): Addon {
+  defineTags()
   const React = sdk.React
   const Component = function AddonBridge({ page }: { page: string }) {
     const ref = React.useRef<HTMLDivElement>(null)

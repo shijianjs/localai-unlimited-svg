@@ -52,7 +52,7 @@ class AttemptCard {
     this.meta = el('span', { class: 'ish-meta' })
     this.actions = el('span', { class: 'ish-attempt-actions' })
     this.body = el('div', { class: 'ish-attempt-body' })
-    this.root = el('div', { class: 'ish-attempt' },
+    this.root = el('ish-attempt', { class: 'ish-attempt' },
       el('div', { class: 'ish-attempt-head' }, this.seq, this.meta, this.actions),
       this.body)
     this.setAttempt(attempt)
@@ -110,7 +110,7 @@ class LiveCard {
       },
     }
     host.registerRenderer(item.id, this.renderer)
-    this.root = el('div', { class: 'ish-attempt ish-live' },
+    this.root = el('ish-live-card', { class: 'ish-attempt ish-live' },
       el('div', { class: 'ish-attempt-head' },
         el('span', { class: 'ish-seq' }, `T${(item.attempts.length || 0) + 1}`),
         el('span', { class: 'ish-chip' }, '生成中'), this.elapsedNode),
@@ -159,7 +159,7 @@ class ItemCard {
     this.removeBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
       onClick: () => this.host.onRemove(this.id) }, '移除')
     this.attemptsWrap = el('div', { class: 'ish-attempts' })
-    this.root = el('article', { class: 'ish-card' },
+    this.root = el('ish-card', { class: 'ish-card' },
       el('div', { class: 'ish-card-top' }, this.thumb,
         el('div', { class: 'ish-card-info' }, this.nameNode, this.metaNode, this.errorNode,
           el('div', { class: 'ish-actions' }, this.genBtn, this.clearBtn, this.removeBtn))),
@@ -258,9 +258,9 @@ export class WorkspaceView {
     this.clearBtn = this.button('清空工作区', () => this.host.onClearWorkspace())
     this.hint = el('p', { class: 'ish-muted' }, '也可以把图片直接拖进页面。完成的 SVG 自动存入「历史」，清空工作区不会影响历史。')
     this.empty = this.makeEmpty()
-    this.grid = el('div', { class: 'ish-grid' })
-    this.root = el('div', { class: 'ish-workspace' },
-      el('div', { class: 'ish-toolbar' },
+    this.grid = el('ish-grid', { class: 'ish-grid' })
+    this.root = el('ish-workspace', { class: 'ish-workspace' },
+      el('ish-toolbar', { class: 'ish-toolbar' },
         el('div', { class: 'ish-actions' }, this.addBtn, this.batchBtn, this.cancelBtn, this.clearBtn),
         this.hint),
       this.empty, this.grid)

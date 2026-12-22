@@ -18,8 +18,9 @@ addons/image-to-svg/
     replay.ts                   LiveSvg 增量渲染器 + 按可见图形派生回放帧
   ui/src/shared/                共享基础设施
     dom.ts                      el() / iconify 图标 / setText 等原生 DOM helper
+    tags.ts                     <ish-*> 语义标签定义 + defineIfMissing 注册
     sheet.ts                    CSSStyleSheet 惰性构造 + adoptedStyleSheets 装配
-    base.css                    主题令牌继承 + 自绘标准控件样式
+    base.css                    主题令牌继承 + 自绘标准控件样式 + ish-* 标签 display 兜底
   ui/src/settings/              参数区（模型选择 + 4 个采样参数 + hover 提示）
   ui/src/workspace/             工作区（工具条 + 卡片网格 + 单卡/尝试卡/实时流式卡）
   ui/src/history-view/          历史区（工具条 + 归档卡片）
@@ -35,6 +36,7 @@ addons/image-to-svg/
 - **React 只在接口处**：`createAddon(sdk)` 返回一个极薄的 React 函数组件，仅用 `sdk.React.useRef` / `useEffect` 创建挂载点并 `attachShadow({ mode: 'open' })`，装入 `App` 后由 `dispose()` 卸载。页面内部零 React、零 `sdk.ui`。
 - **保留模式**：每个业务区块是一个持有长期 DOM 节点的 class（字段持引用、命名 setter、局部更新），不重建子树、不用 `innerHTML` 拼业务标记、不做 state→render。卡片按 id 用 `Map` 复用，`setAttempt` / `setRecord` 对同一对象引用短路，流式 tick 不触发已完成卡片的 DOM 重建。
 - **样式隔离**：每份组件 `.css` 由 esbuild 以 `loader: { '.css': 'text' }` 内联进 bundle，惰性构造成一份 `CSSStyleSheet`，一次性 `adopt` 进 shadow root（`manifest.ui.css` 已移除，宿主不再注入 scoped `<style>`）。主题靠 `:root` 上继承的 `--dk-*` 变量穿过 shadow 边界，不写 `[data-theme]`。
+- **语义标签名**：业务区块用 `<ish-*>` 自定义元素（`ish-app` / `ish-header` / `ish-settings` / `ish-tabs` / `ish-toolbar` / `ish-workspace` / `ish-grid` / `ish-card` / `ish-attempt` / `ish-live-card` / `ish-history` / `ish-history-card` / `ish-detail` / `ish-replay`），F12 里结构一目了然、便于 debug。注册用 `shared/tags.ts` 的 `defineIfMissing`（查 `customElements.get`，已注册就跳过，同 ktjs-dom-kit 的 `DefineIfMissing.kt`，重复 import 安全）。这些是 light-DOM 语义容器，整页仍只在一个 shadow root 里装配样式；自定义元素默认 `display: inline`，故 `base.css` 给 `ish-*` 补 `display: block` 兜底，具体布局交给 `.ish-*` 类规则。
 - **图标**：`<iconify-icon>`（side-effect import 注册，在线版按 `font-size` 定尺寸），与宿主前端解耦。
 - **类型检查**：`npm run typecheck` 用 `tsc --noEmit`；`npm run build` 用 esbuild 编译 `index.ts` 并守卫 bundle 不含 `from 'react'` / `require()`。
 
@@ -173,3 +175,4 @@ mainPage: /app/addons/image-to-svg/convert
 - 真实后端端到端（Playwright 驱动浏览器）：上传 `kmp-duckdb-logo.png` → 流式期间出现 `streaming…` 卡片并逐段绘制出 SVG（中途已 56 个元素）→ 6.5s 完成 2411 tok，出现完整 SVG 预览 → 刷新页面后历史仍在（1 个结果），无 console/page error。
 - TS 迁移 + 详情四 tab 端到端（`tmp/browser/check_v4.mjs`）：模型下拉框限宽 240px，标题/简介间距 10px、简介与参数区间距 18px；工作区结果卡按钮仅 `回放/复制/下载`（无重复「详情」），历史卡片仅 `添加到工作区/下载 SVG/删除`；点击预览图打开详情，四 tab（预览/对比/源码/回放）可来回切换且各自操作按钮齐全；对比 tab 原图 2048 / SVG 1024 均正常渲染，无 console/page error。
 - 原生组件版端到端（`tmp/browser/check_native.mjs`，generation 16）：shadow root 存在、`adoptedStyleSheets` 5 份、iconify 在线图标全部加载、primary 按钮前景 `--dk-on-accent` 白字可见；真实 GPU 生成完成（T1，4642 chars data URL）；详情弹窗 1280×824、关闭按钮距右 18px、对比两栏 592×592、源码 2421 chars、回放 47 帧正常播放、Escape 关闭；历史 1 条带缩略图；`errors: []`。
+- 语义标签名（generation 17）：14 个 `<ish-*>` 标签全部注册，F12 树 `<ish-app>` 下按 `<ish-header>` / `<ish-settings>` / `<ish-tabs>` / `<ish-workspace>` / `<ish-history>` / `<ish-detail>` 分层整齐；`check_native.mjs` 全流程复测通过（真实 GPU 生成、对比两栏 592×592、回放 56 帧、Escape 关闭、历史 1 条），`errors: []`。
