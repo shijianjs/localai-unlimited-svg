@@ -222,3 +222,11 @@
 
 - 用户反馈：详情弹窗「关闭」文字按钮紧跟标题，应放右上角。改为 `sdk.ui.Button`（`variant="ghost" size="sm" icon="close" title="关闭" aria-label="关闭"`），`.svgwb-detail-head` 加 `justify-content: space-between`，与标题分列两端。
 - 验证：typecheck/build 通过，zip 安装 generation 12；Playwright `check_v7.mjs` 通过——关闭按钮距弹窗右缘 18px、距标题 1081px，图标渲染为 `×`，点击与 Escape 均可关闭，`errors: []`；compose 认证开关已恢复。
+
+## 原生组件版分支 feat/native-dom-ui（2026-12-22）
+
+- 目标：弃用 `sdk.ui` 组件库，回滚到自有实现，用 TS + 保留模式 + shadow root 与宿主 UI 解耦；只继承 `--dk-*` 主题变量，仅接口处（挂载桥接）用 `sdk.React`。图标用 `<iconify-icon>` 在线版（用户确认国内网络可用，离线打包无限期搁置）。
+- 契约核实（`mudler/LocalAI/core/http/react-ui/src/addons/`）：`loader.js` 的 `isComponent` 只校验「函数或带 `$$typeof` 对象」，因此 `createAddon` 的 `Component` 只需一个极薄 React 函数组件；`cssScope.js` 只作用于 `manifest.ui.css` 注入 `<style>`，不进 shadow root；`--dk-*` tokens 全在 `:root`（`tokens.css` / `palettes.css`），是继承型自定义属性，可穿透 shadow 边界。
+- 实现：按业务语义拆 `settings/`、`workspace/`、`history-view/`、`detail/`、`shared/`、`domain/`；每份 `.css` 经 esbuild `loader: { '.css': 'text' }` 内联并惰性建一份 `CSSStyleSheet`，一次性 adopt 进 shadow root；manifest 移除 `ui.css`；`sdk.d.ts` 瘦身到仅桥接所需字段。全保留：卡片按 id 用 Map 复用，`setAttempt`/`setRecord` 对同引用短路，流式 tick 不重建已完成卡片。
+- 关键修复：① primary 按钮前景必须用 `--dk-on-accent`（误用 `--dk-accent-text` 导致与 `--dk-accent` 背景几乎同色、文字不可见）；② 详情弹窗补 `document` Escape 监听（幂等、关闭解绑）；③ 工作区查看 attempt 时透传 `item` 作为 source，否则对比 tab 没有原图。
+- 验证：`npm run typecheck` + `npm run build` 通过（bundle 136.8KB，0 顶层 import、无 `from 'react'`/`require()`、含 `attachShadow`/`adoptedStyleSheets`/`iconify-icon`）；zip 安装 generation 16；Playwright `check_native.mjs` 全流程通过——shadow root + 5 份 adopted sheet、iconify 6 图标全加载、primary 按钮白字、真实 GPU 生成（T1 4642 chars）、详情 1280×824 关闭按钮距右 18px、对比两栏 592×592、源码 2421 chars、回放 47 帧、Escape 关闭、历史 1 条带缩略图，`errors: []`；恢复 compose 授权开关后 generation 16 保留。

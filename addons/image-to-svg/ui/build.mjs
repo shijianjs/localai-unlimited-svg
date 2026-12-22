@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -7,32 +7,28 @@ const root = dirname(fileURLToPath(import.meta.url))
 const src = join(root, 'src')
 const out = join(root, 'dist')
 
-rmSync(out, { recursive: true, force: true })
-mkdirSync(join(out, 'ui'), { recursive: true })
-
+// The native-DOM UI is a retained-mode component tree inside one shadow root.
+// Styles are authored as per-component .css files but bundled as text and
+// adopted via CSSStyleSheet at runtime, so they never rely on the host's
+// scoped <style> injection and stay isolated from the host's CSS.
 await build({
-  entryPoints: [join(src, 'index.tsx')],
+  entryPoints: [join(src, 'index.ts')],
   outfile: join(out, 'ui', 'image-to-svg.js'),
   bundle: true,
   format: 'esm',
   platform: 'browser',
   target: ['es2020'],
-  jsxFactory: 'h',
-  jsxFragment: 'Fragment',
+  loader: { '.css': 'text' },
   minify: false,
   sourcemap: false,
   logLevel: 'info',
 })
 
-copyFileSync(join(src, 'style.css'), join(out, 'ui', 'image-to-svg.css'))
-
-// The host supplies React through the SDK. A bundle that imports React, or
-// calls require(), would either fail to load or break hooks with a second copy.
+// The host supplies React through the SDK only for the thin mount bridge. A
+// bundle that imports React, or calls require(), would either fail to load or
+// break hooks with a second copy.
 const js = readFileSync(join(out, 'ui', 'image-to-svg.js'), 'utf8')
 const bad = /\bfrom\s*['"]react(?:-dom)?(?:\/[^'"]*)?['"]/.exec(js)
 if (bad) throw new Error(`the bundle must not import React: found ${bad[0]}`)
 if (/\brequire\(/.test(js)) throw new Error('the bundle must not call require()')
-
-const css = join(out, 'ui', 'image-to-svg.css')
-if (!existsSync(css)) throw new Error('style.css was not copied')
 console.log(`built ${out}`)

@@ -12,7 +12,6 @@
   "capabilities": {
     "ui": {
       "entry": "ui/image-to-svg.js",
-      "css": ["ui/image-to-svg.css"],
       "sdk": { "min": 2, "max": 2 },
       "pages": ["convert"],
       "navigation": ["convert"],

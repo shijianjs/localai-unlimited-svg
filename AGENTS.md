@@ -22,6 +22,9 @@
 - UI-only add-on 也必须带可执行文件；用 LocalAI 官方 `pkg/addons/sdk/idle`，不要自己写协议。
 - add-on zip 必须包含 `zip-manifest.json`（每文件 sha256 + size），否则本地文件安装报 `bad_manifest`。
 - 浏览器预处理必须复刻 Pillow 的 8bpc 重采样：权重 22 位定点、水平 pass 后先量化回 8 位；只用 canvas `drawImage` 会分叉。
+- UI 用原生 DOM 保留模式（`feat/native-dom-ui` 分支）：按业务语义切目录（`settings/` `workspace/` `history-view/` `detail/` `shared/` `domain/`），不建 `css/`、`utils/`、`components/` 技术目录；组件是持有长期 DOM 节点的 class，字段持引用、命名 setter、卡片按 id 复用，禁止 `innerHTML` 拼业务标记、禁止 state→render、`render()/rebuild()` 通用刷新。
+- 样式是组件私有 sheet：每份 `.css` 经 esbuild `loader: { '.css': 'text' }` 内联，惰性建一份 `CSSStyleSheet` 并 adopt 到同一个 shadow root；静态规则进 sheet、节点只带语义 class，内联只留给运行时动态值；主题只继承宿主 `:root` 的 `--dk-*` 变量，不写 `[data-theme]`、不用 `sdk.ui`。primary 按钮前景用 `--dk-on-accent`（不是 `--dk-accent-text`）。
+- React 只在 `createAddon` 的挂载桥接处出现；bundle 不得 `from 'react'` / `require()`，由构建脚本守卫。图标走 `<iconify-icon>`，尺寸只认 `font-size`。
 
 ## 补丁事实（已验证，别重新踩）
 

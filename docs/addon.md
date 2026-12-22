@@ -6,43 +6,39 @@
 
 ```text
 addons/image-to-svg/
-  manifest.json                 add-on 清单（UI page: convert）
+  manifest.json                 add-on 清单（UI page: convert，无 ui.css）
   main.go                       LocalAI 官方 idle 运行时
   Dockerfile                    构建 linux/amd64 可执行文件
-  ui/src/index.tsx              页面：工作区/历史双 tab、上传、调参、反复试验、批量、流式预览、详情弹窗
+  ui/src/index.ts               入口：createAddon 桥接 + App 控制器（状态/业务/装配）
   ui/src/types.ts               共享领域类型（Settings / Attempt / HistoryRecord / WorkItem…）
-  ui/src/prepare-image.ts       与 PIL 逐像素一致的 2048² 灰底预处理
-  ui/src/svg.ts                 SVG 提取、data URL、复制、下载
-  ui/src/history.ts             IndexedDB 归档（每条为一条已完成 attempt，独立于工作区）
-  ui/src/replay.ts              LiveSvg 增量渲染器 + 按可见图形派生回放帧
-  ui/src/style.css              只保留布局与 SVG 专用样式（预览/回放/对比/参数提示）
-  ui/tsconfig.json              TypeScript 严格模式配置（jsxFactory: h，noEmit）
-  ui/sdk.d.ts                   宿主 SDK 类型声明（sdk.React / sdk.ui / sdk.core.fetch / sdk.notify）
+  ui/src/domain/                纯 TS 领域模块（与 DOM 框架无关，直接沿用）
+    prepare-image.ts            与 PIL 逐像素一致的 2048² 灰底预处理
+    svg.ts                      SVG 提取、data URL、复制、下载
+    history.ts                  IndexedDB 归档（每条为一条已完成 attempt，独立于工作区）
+    replay.ts                   LiveSvg 增量渲染器 + 按可见图形派生回放帧
+  ui/src/shared/                共享基础设施
+    dom.ts                      el() / iconify 图标 / setText 等原生 DOM helper
+    sheet.ts                    CSSStyleSheet 惰性构造 + adoptedStyleSheets 装配
+    base.css                    主题令牌继承 + 自绘标准控件样式
+  ui/src/settings/              参数区（模型选择 + 4 个采样参数 + hover 提示）
+  ui/src/workspace/             工作区（工具条 + 卡片网格 + 单卡/尝试卡/实时流式卡）
+  ui/src/history-view/          历史区（工具条 + 归档卡片）
+  ui/src/detail/                详情弹窗（四 tab + 回放播放器）
+  ui/tsconfig.json              TypeScript 严格模式配置（noEmit）
+  ui/sdk.d.ts                   宿主 SDK 类型声明（仅桥接所需：React / core.fetch / notify）
 ```
 
-UI 源码用 TypeScript（`.ts` / `.tsx`）。`npm run typecheck` 跑 `tsc --noEmit`，`npm run build` 用 esbuild 直接编译 `index.tsx`；
-`import type * as React from 'react'` 会被 esbuild 完全擦除，bundle 仍不 import React、不调用 `require()`，继续由宿主通过 SDK 注入 React。
+### 原生组件版：TS + 保留模式 + shadow root
 
-## 控件全部使用宿主官方组件库（sdk.ui）
+本分支（`feat/native-dom-ui`）刻意**不使用宿主的 `sdk.ui` 组件库**，改用 TypeScript 原生 DOM 的保留模式实现，与宿主 UI 解耦（只继承 `--dk-*` 主题自定义属性）。原因：`sdk.ui` 是宿主沙箱白名单能力而非公共组件库，随宿主版本走；实测中 `sdk.ui.Modal` 宽度写死 720px、portal 到 `document.body` 脱离作用域、`.ao-page .page-header` 边距冲突等，都要靠绕过或补丁处理，宿主任何改动都会击穿页面。
 
-该组件库不是 npm 包，而是宿主前端 `core/http/react-ui` 内置组件，通过运行时注入的 `sdk.ui` 提供（SDK 版本 2，manifest 声明 `ui.sdk: {min:2, max:2}`）。和 `sdk.React` 同一机制——插件 bundle 不能 `import React`，同理不能 `import LocalAI UI`。
+- **React 只在接口处**：`createAddon(sdk)` 返回一个极薄的 React 函数组件，仅用 `sdk.React.useRef` / `useEffect` 创建挂载点并 `attachShadow({ mode: 'open' })`，装入 `App` 后由 `dispose()` 卸载。页面内部零 React、零 `sdk.ui`。
+- **保留模式**：每个业务区块是一个持有长期 DOM 节点的 class（字段持引用、命名 setter、局部更新），不重建子树、不用 `innerHTML` 拼业务标记、不做 state→render。卡片按 id 用 `Map` 复用，`setAttempt` / `setRecord` 对同一对象引用短路，流式 tick 不触发已完成卡片的 DOM 重建。
+- **样式隔离**：每份组件 `.css` 由 esbuild 以 `loader: { '.css': 'text' }` 内联进 bundle，惰性构造成一份 `CSSStyleSheet`，一次性 `adopt` 进 shadow root（`manifest.ui.css` 已移除，宿主不再注入 scoped `<style>`）。主题靠 `:root` 上继承的 `--dk-*` 变量穿过 shadow 边界，不写 `[data-theme]`。
+- **图标**：`<iconify-icon>`（side-effect import 注册，在线版按 `font-size` 定尺寸），与宿主前端解耦。
+- **类型检查**：`npm run typecheck` 用 `tsc --noEmit`；`npm run build` 用 esbuild 编译 `index.ts` 并守卫 bundle 不含 `from 'react'` / `require()`。
 
-**关于 `ui/sdk.d.ts`**：它不是上游发布的官方类型包，而是本插件按 `SDK_VERSION = 2` 自维护的一份类型声明，仅覆盖本页面用到的 SDK 与 `sdk.ui.*` 组件签名，用于 `npm run typecheck`。上游 `core/http/react-ui` 为纯 JS/JSX，未随包提供 `.d.ts`（SDK 2 暴露的是受控白名单接口，随宿主版本走，并非面向外部生态的公共组件库）。因此若上游把 SDK 升到 3 或调整组件 props，需同步核对并更新这一份声明；`npm run typecheck` 校验的是本插件与这份声明的一致性，不代表上游运行时契约的类型保证。
-
-页面所有标准控件都走 `sdk.ui.*`，不再自拼 HTML 控件与样式：
-
-| 用途 | 组件 |
-|---|---|
-| 页头、标题与简介 | `PageHeader` |
-| 所有按钮（含主按钮、删除、小按钮） | `Button`（`variant` / `size` / `icon`） |
-| 参数区、字段标签、下拉与数字输入 | `Section`、`Field`、`Select`、`TextInput` |
-| 错误提示 | `Callout`（`tone="error" role="alert"`） |
-| 工作区/历史与详情四 tab | `TabSwitch` |
-| 源码块、操作按钮组、空状态、流式状态、说明文字 | `Code`、`Actions`、`EmptyState`、`StatusChip`、`Text` |
-
-`style.css` 只保留宿主组件库没有覆盖的部分：栅格/卡片布局、SVG 预览与流式宿主、回放舞台、对比双栏、参数旁 hover/focus 的 `ⓘ` 提示气泡（宿主无 tooltip 原语），以及宽详情弹窗外壳。所有颜色/圆角/字号仍用 `--dk-*` 主题令牌。
-
-**详情弹窗容器为何自绘**：`sdk.ui.Modal` 的 `maxWidth` 只用于 `parseInt(...) > 600` 判断是否 `wide`，而 `wide` 写死 `min(720px, 100%)`，传 `1200px` 仍是 720px；对比两栏各 327px、图片 305px，比卡片预览还小。并且 `Modal` 用 `createPortal` 渲染到 `document.body`，脱离带 `data-addon="image-to-svg"` 的根容器，宿主作用域化的 CSS `:where([data-addon="image-to-svg"]) ...` 够不到 `.dk-dialog`，无法从插件侧加宽。所以详情弹窗外壳（遮罩/Escape/1280px 宽盒）自绘，内部控件仍全部用 `sdk.ui.*`。另注：宿主 `.ao-page .page-header { margin-bottom: 0 }` 会让 `PageHeader` 紧贴后续 `Section`，故给首块 Section 补 `margin-top: 18px`。
+**关于 `ui/sdk.d.ts`**：它不是上游发布的官方类型包，而是本插件按 `SDK_VERSION = 2` 自维护的一份类型声明，仅覆盖桥接需要的 `sdk.React` / `sdk.core.fetch` / `sdk.notify`，用于 `npm run typecheck`。上游 `core/http/react-ui` 为纯 JS/JSX，未随包提供 `.d.ts`。若上游升级 SDK，需同步核对这一份声明。
 
 打包结果：`dist/addons/image-to-svg-0.1.0-linux-amd64.zip`（不提交，构建产生）。
 
@@ -176,3 +172,4 @@ mainPage: /app/addons/image-to-svg/convert
 - 用路由拦截模拟 `/v1/chat/completions` 返回一个 SVG，页面能正确显示 `T1` 结果、耗时、token 数和预览；请求体里的模型、采样参数、` SVG:` 文本和 PNG data URL 都符合预期。
 - 真实后端端到端（Playwright 驱动浏览器）：上传 `kmp-duckdb-logo.png` → 流式期间出现 `streaming…` 卡片并逐段绘制出 SVG（中途已 56 个元素）→ 6.5s 完成 2411 tok，出现完整 SVG 预览 → 刷新页面后历史仍在（1 个结果），无 console/page error。
 - TS 迁移 + 详情四 tab 端到端（`tmp/browser/check_v4.mjs`）：模型下拉框限宽 240px，标题/简介间距 10px、简介与参数区间距 18px；工作区结果卡按钮仅 `回放/复制/下载`（无重复「详情」），历史卡片仅 `添加到工作区/下载 SVG/删除`；点击预览图打开详情，四 tab（预览/对比/源码/回放）可来回切换且各自操作按钮齐全；对比 tab 原图 2048 / SVG 1024 均正常渲染，无 console/page error。
+- 原生组件版端到端（`tmp/browser/check_native.mjs`，generation 16）：shadow root 存在、`adoptedStyleSheets` 5 份、iconify 在线图标全部加载、primary 按钮前景 `--dk-on-accent` 白字可见；真实 GPU 生成完成（T1，4642 chars data URL）；详情弹窗 1280×824、关闭按钮距右 18px、对比两栏 592×592、源码 2421 chars、回放 47 帧正常播放、Escape 关闭；历史 1 条带缩略图；`errors: []`。

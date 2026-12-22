@@ -1,0 +1,42 @@
+/* History tab cards. */
+
+.ish-hcard {
+  min-width: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-2, 12px);
+  background: var(--dk-card, #ffffff);
+}
+
+.ish-hcard-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ish-hthumb {
+  display: block;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: var(--dk-inset, #f6f8fa);
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  flex-shrink: 0;
+}
+
+.ish-hthumb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--dk-muted, #656d76);
+}
+
+.ish-hcard-info {
+  min-width: 0;
+  flex: 1;
+}

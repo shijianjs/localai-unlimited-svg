@@ -9,6 +9,7 @@
   "devDependencies": {
     "@types/react": "^18.3.33",
     "esbuild": "^0.28.2",
+    "iconify-icon": "^3.0.5",
     "typescript": "^7.1.2"
   }
 }

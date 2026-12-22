@@ -1,0 +1,140 @@
+/* Workspace layout, cards, attempts and live SVG host. */
+
+.ish-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ish-toolbar > .ish-muted {
+  margin: 0;
+}
+
+.ish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ish-card {
+  min-width: 0;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-2, 12px);
+  background: var(--dk-card, #ffffff);
+  overflow: hidden;
+}
+
+.ish-card-top {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+}
+
+.ish-thumb {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  background: var(--dk-inset, #f6f8fa);
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  flex-shrink: 0;
+}
+
+.ish-card-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ish-attempts {
+  border-top: 1px solid var(--dk-edge, #d0d7de);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: var(--dk-inset, #f6f8fa);
+}
+
+.ish-attempt {
+  min-width: 0;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  background: var(--dk-card, #ffffff);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ish-attempt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.ish-seq {
+  font-weight: 700;
+  font-size: var(--dk-text-13, 13px);
+  color: var(--dk-accent, #0969da);
+  flex-shrink: 0;
+}
+
+.ish-attempt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.ish-preview {
+  display: block;
+  width: 100%;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  cursor: zoom-in;
+}
+
+.ish-preview img {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: contain;
+}
+
+.ish-live {
+  border-color: var(--dk-accent, #0969da);
+}
+
+.ish-live-host {
+  width: 100%;
+  height: 240px;
+  background: #ffffff;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  overflow: hidden;
+}
+
+.ish-live-host > div, .ish-live-host svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ish-live-host svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+@media (max-width: 720px) {
+  .ish-grid { grid-template-columns: 1fr; }
+}

@@ -8,7 +8,7 @@
 // Old workspace-shaped rows (with an `attempts` array) are migrated into flat
 // attempt records on load, so results saved by earlier versions survive.
 
-import type { HistoryRecord } from './types'
+import type { HistoryRecord } from '../types'
 
 const DB_NAME = 'unlimited-svg-image-to-svg-history'
 const DB_VERSION = 1

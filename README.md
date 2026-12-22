@@ -91,7 +91,7 @@ add-on 的设计、请求形态、图像预处理和已验证边界见 `docs/add
 - **上传交互**：隐藏原生「选择文件」按钮，工具栏按钮与空状态虚线框都可点选或拖拽图片。
 - **官方布局**：去掉自造白卡片，复用宿主的 `.page` 背景与宽度，模型选择与采样参数放在同一块；模型下拉框限宽 240px，标题/简介/参数区留足边距；回放画布占满舞台不裁切，生成时宽度不闪烁。
 - **卡片精简 + 详情四 tab**：历史卡片只留「添加到工作区」（隔几天用新参数重跑）、「下载 SVG」「删除」，不常用的操作收进详情页；点击预览图打开「预览 / 对比 / 源码 / 回放」四 tab，可来回切换，操作按钮放各自 tab 内（对比 tab 支持左右对比原图与 SVG 及原图下载）。
-- **TypeScript + 官方组件库**：UI 源码为 `.ts` / `.tsx`，`npm run typecheck` 走 `tsc --noEmit`，esbuild 直接编译 `index.tsx`；bundle 仍不 import React，由宿主 SDK 注入。所有标准控件（页头、按钮、表单、tab、弹窗、源码块、空状态、状态 chip）全部使用宿主运行时注入的 `sdk.ui.*`（SDK 2），`style.css` 只保留布局与 SVG 预览/回放/对比专用样式详见 [docs/addon.md](docs/addon.md)。
+- **TypeScript + 原生组件（保留模式 + shadow root）**：UI 源码为 `.ts`，`npm run typecheck` 走 `tsc --noEmit`，esbuild 编译 `index.ts` 并把组件 CSS 以文本内联；React 只在 `createAddon` 的挂载桥接处使用，页面内部是纯原生 DOM 的保留模式组件（字段持引用、命名 setter、卡片按 id 复用、无 state→render），样式通过 `CSSStyleSheet` + `adoptedStyleSheets` 装进一个 shadow root，主题仅继承宿主的 `--dk-*` 变量，图标用 `<iconify-icon>`。与宿主 `sdk.ui` 组件库解耦，详见 [docs/addon.md](docs/addon.md)（本分支 `feat/native-dom-ui`）。
 
 端到端验证（真实图 → 真实 patched 后端 → SVG）：
 
