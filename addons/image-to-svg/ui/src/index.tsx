@@ -423,7 +423,7 @@ export function createAddon(sdk: AddonSdk): Addon {
         <div className="svgwb-detail">
           <div className="svgwb-detail-head">
             <span className="svgwb-name">{itemName} · T{attempt.seq}</span>
-            <Button size="sm" variant="ghost" onClick={onClose}>关闭</Button>
+            <Button size="sm" variant="ghost" icon="close" title="关闭" aria-label="关闭" onClick={onClose} />
           </div>
           <div className="svgwb-detail-info">
             <span><b>耗时</b> {attempt.elapsedMs ? `${(attempt.elapsedMs / 1000).toFixed(1)}s` : '—'}</span>

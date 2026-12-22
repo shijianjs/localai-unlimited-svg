@@ -217,3 +217,8 @@
 - 修复：详情弹窗外壳改自绘（`.svgwb-modal` 遮罩 + `.svgwb-modal-box` `min(1280px,96vw)` + Escape 监听），内部控件仍全部 `sdk.ui.*`（Button/TabSwitch/Code/Actions/EmptyState/Text）。
 - 上游类型声明需求核实：`mudler/LocalAI` 目前没有针对 addon SDK TypeScript `.d.ts` 的 issue，`core/http/react-ui` 全为 JS/JSX，未随包提供类型定义；本仓库 `ui/sdk.d.ts` 自维护 `HostUI` 类型。
 - 验证：`npm run typecheck` + `npm run build` 通过，zip 安装 generation 11；Playwright `check_v6.mjs` 全流程通过——页头到参数区 gap=18px、弹窗 1280×825、对比两栏 `614px 614px` 图片 592×592、源码 `ao-kit-code`、回放舞台 1244×520、Escape 关闭、`errors: []`；恢复 compose 认证开关后页面正常。
+
+## 详情弹窗关闭按钮移至右上角（2026-12-22）
+
+- 用户反馈：详情弹窗「关闭」文字按钮紧跟标题，应放右上角。改为 `sdk.ui.Button`（`variant="ghost" size="sm" icon="close" title="关闭" aria-label="关闭"`），`.svgwb-detail-head` 加 `justify-content: space-between`，与标题分列两端。
+- 验证：typecheck/build 通过，zip 安装 generation 12；Playwright `check_v7.mjs` 通过——关闭按钮距弹窗右缘 18px、距标题 1081px，图标渲染为 `×`，点击与 Escape 均可关闭，`errors: []`；compose 认证开关已恢复。
