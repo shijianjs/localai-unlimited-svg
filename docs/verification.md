@@ -153,18 +153,25 @@
 - CI run `51047357314` 发布新 flat 镜像；`tests/test_registry.py` 11 项通过，含 mirror 与避免 `amd` 子串测试。
 - 本地从南大源安装 CPU（31.1 MiB / 75 文件）与 GPU（1.0 GiB / 82 文件）成功，进入 `/backends/` 与「已安装」列表。
 
-## CI GPU 镜像 EOF 根因：GGML_CUDA_NCCL（2026-12-22）
+## CI GPU 镜像 EOF 根因：GGML_NATIVE（2026-12-22）
 
 - 现象：从 `/backends` 安装体系加载 CI full GPU 镜像时，模型加载在 `srv params_parse: paged serving:
-  parallel is not set, using 8 slots` 后进程被信号杀死（`exitCode=-1`），报 `rpc error: code = Unavailable
-  desc = error reading from server: EOF`。
-- 二分定位：完全相同的二进制走 `EXTERNAL_GRPC_BACKENDS` 挂载 known-good `dist-gpu` → HTTP 200 / 57569 chars
-  SVG（GPU 推理正常）；走 CI full GPU 镜像 → EOF。差异唯一在 `libggml-cuda.so`：CI 版（92435744 B）链接了
-  `libnccl.so.2`（374 MB），本地成功版（92343416 B）没有 NCCL 依赖。
-- 根因：llama.cpp `ggml/CMakeLists.txt` 中 `option(GGML_CUDA_NCCL ... ON)` 默认开启，CI base 镜像
-  `nvidia/cuda:12.8.2-devel-ubuntu24.04` 自带 `libnccl-dev`，CMake 自动找到并链入 `libggml-cuda.so`；
-  但 `FROM scratch` 运行时不含 NCCL 的传递依赖，`libggml-cuda.so` 加载失败，进程在 `system info` 前崩溃。
-- 修复：`build-grpc-server.sh` 在 `GGML_CUDA=ON` 时显式加 `-DGGML_CUDA_NCCL=OFF`（单卡推理不用 NCCL，
-  与 known-good 本地构建一致，并缩小镜像 ~374 MB），同步更新 `Dockerfile.gpu.ci` 注释；commit `926f5b5`。
+  parallel is not set, using 8 slots` 后进程被信号杀死（`exitCode=-1`，SIGILL），报 `rpc error: code =
+  Unavailable desc = error reading from server: EOF`，连 `system info` 都没打印。
+- 二分过程（用 `EXTERNAL_GRPC_BACKENDS` 稳定指向 `/backends/unlimited-svg-cuda12/run.sh` 排除 meta 注册干扰）：
+  1. known-good `dist-gpu`（191 文件）走 `/backends` → HTTP 200 / 57569 chars SVG，排除启动路径本身；
+  2. CI 目录补齐所有缺失 `.so` → 仍 EOF，排除缺库；
+  3. known-good 目录仅换 CI 的 `grpc-server.bin` → 成功；仅换 CI 的 `libggml-cuda.so` → 成功；
+  4. known-good 目录仅换 CI 的 `libggml-cpu.so*` → **EOF**；反向 CI 目录仅换 known-good 的
+     `libggml-cpu.so*` → **HTTP 200 / 57569 chars SVG**。唯一根因锁定 `libggml-cpu.so`。
+- 根因：llama.cpp `ggml/CMakeLists.txt` 中 `option(GGML_NATIVE ... ON)`（非交叉编译默认 ON），
+  CI runner 用 `-march=native` 把 runner CPU 的指令集（如 AVX-512/GFNI）编进 `libggml-cpu.so` 基线，
+  目标机器 CPU 不支持即 SIGILL。CI 版 `libggml-cpu.so` 1684008 B，本地构建版 1488352 B。
+- 修复：`build-grpc-server.sh` 对 CPU/GPU 构建统一加 `-DGGML_NATIVE=OFF`，用通用 x86-64 基线 +
+  运行时 CPU 特性调度所有优化变体；commit `7674cc1`。
+- 附带清理：`GGML_CUDA_NCCL=OFF`（CI base `nvidia/cuda:12.8.2-devel` 自带 libnccl-dev，默认 ON 会把
+  374 MB `libnccl.so.2` 链入 `libggml-cuda.so`，单卡推理不用 NCCL；commit `926f5b5`），GPU 镜像从
+  2.27GB 降到 2.05GB。
 - 另一注意点：`/backends/<name>/metadata` 的 `alias: unlimited-svg` 决定 meta 名能否解析到 concrete；
-  手动 `cp` 覆盖目录会丢 metadata 导致 `backend not found: unlimited-svg`，应通过官方安装 API 重装以恢复 metadata。
+  手动 `cp` 覆盖目录或后台 gallery 刷新竞争会触发 `backend not found: unlimited-svg`，应通过官方安装 API
+  重装以恢复 metadata。
