@@ -133,3 +133,12 @@
 - 卡片精简：历史卡片仅保留「添加到工作区」「下载 SVG」「删除」，移除「原图下载 / 回放 / 复制」与重复的「详情」按钮，点预览图打开详情；工作区结果卡头部移除重复「详情」按钮。
 - 详情弹窗改为四 tab（预览 / 对比 / 源码 / 回放），可来回切换，操作按钮放各自 tab 内；补齐 `.svgwb-detail-tabs` / `.svgwb-detail-tab(-active)` / `.svgwb-tab-pane` / `.svgwb-tab-actions` 样式，回放舞台高度改为 `min(58vh, 520px)` 适配 tab 内布局。
 - 播放验证：安装 generation 8，Playwright `check_v4.mjs` 全流程通过——模型下拉框 240px、简介上边距 10px / 参数区上边距 18px、工作区卡片按钮 `["回放","复制","下载"]`、历史卡片按钮 `["添加到工作区","下载 SVG","删除"]`、四 tab 切换与各 tab 操作按钮齐全、对比 tab 原图 2048 / SVG 1024 均渲染正常，无 console/page error；截图 `tmp/v4-home.png` / `tmp/v4-preview.png` / `tmp/v4-compare.png` / `tmp/v4-replay.png` 目视确认布局协调。
+
+## ghcr 后端镜像发布（2026-12-22）
+
+- 个人 `gh` token scopes 为 `gist, read:org, repo, workflow`，缺 `write:packages`；`gh auth refresh --hostname github.com -s write:packages` 需要浏览器一次性设备码确认，无法纯自动完成（等待超时）。
+- 改用 `.github/workflows/backend.yml` 的内置 `GITHUB_TOKEN`（已声明 `packages: write`），`gh workflow run backend.yml --ref main` 触发 CI 发布，不依赖个人 token 权限。
+- CI 修复两处 Dockerfile 问题后才全绿：
+  1. `backend/Dockerfile.gpu.ci` 的 `ARG CUDA_RUNTIME` 必须声明在第一个 `FROM` 之前（BuildKit 只允许 `FROM` 引用全局 ARG，否则报 `base name (${CUDA_RUNTIME}) should not be blank`）→ commit `48e9964`。
+  2. NVIDIA CUDA 12.8 只有带补丁号的 tag，`nvidia/cuda:12.8-runtime-ubuntu24.04` 不存在 → 改 `12.8.2-devel-ubuntu24.04` / `12.8.2-runtime-ubuntu24.04`（commit `58f8e7d`）。
+- 最终 run `51028721072` 的 cpu（5m1s）与 gpu 两 job 全部成功；`docker manifest inspect` 确认 `ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu`（amd64 压缩 61.2MB）与 `:latest-gpu-nvidia-cuda-12`（amd64 压缩 2771.2MB，瘦身生效）均可匿名拉取。
