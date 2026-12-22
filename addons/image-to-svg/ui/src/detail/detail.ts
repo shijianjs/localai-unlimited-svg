@@ -43,14 +43,14 @@ class ReplayPlayer {
     this.playIcon = icon('lucide:play')
     this.playLabel = el('span', {}, '播放')
     this.playBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
-      onClick: () => this.toggle() }, this.playIcon, this.playLabel)
+      title: '播放 / 暂停回放', onClick: () => this.toggle() }, this.playIcon, this.playLabel)
     this.range = el('input', { type: 'range', min: '0', max: '0', value: '0',
       onInput: () => { this.pause(); this.seek(Number(this.range.value)) } })
     this.frameText = el('span', { class: 'ish-meta' })
     this.root = el('ish-replay', { class: 'ish-replay-body' },
       el('div', { class: 'ish-replay-stage' }, this.hostEl),
       el('div', { class: 'ish-replay-bar' },
-        el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
+        el('button', { type: 'button', class: 'ish-btn ish-btn--sm', title: '从头重播',
           onClick: () => { this.index = 0; this.play() } }, icon('lucide:rotate-ccw'), '重播'),
         this.playBtn, this.range, this.frameText))
   }
@@ -275,8 +275,8 @@ export class DetailModal {
     this.previewImg.src = svgDataUrl(a.svg || '')
     this.previewImg.alt = `T${a.seq}`
     this.paneActions.get('preview')!.replaceChildren(
-      this.action('复制 SVG', 'lucide:copy', () => this.onCopy(a.svg)),
-      this.action('下载 SVG', 'lucide:download', () => downloadText(svgFilename(this.itemName, a.seq), a.svg)),
+      this.action('复制 SVG', 'lucide:copy', '复制 SVG 到剪贴板', () => this.onCopy(a.svg)),
+      this.action('下载 SVG', 'lucide:download', '下载 SVG 文件', () => downloadText(svgFilename(this.itemName, a.seq), a.svg)),
     )
   }
 
@@ -293,8 +293,8 @@ export class DetailModal {
     }
     const file = (a as HistoryRecord).file
     this.paneActions.get('compare')!.replaceChildren(
-      this.action('下载 SVG', 'lucide:download', () => downloadText(svgFilename(this.itemName, a.seq), a.svg)),
-      ...(file ? [this.action('原图下载', 'lucide:image-down',
+      this.action('下载 SVG', 'lucide:download', '下载生成的 SVG', () => downloadText(svgFilename(this.itemName, a.seq), a.svg)),
+      ...(file ? [this.action('原图下载', 'lucide:image-down', '下载原始输入图片',
         () => downloadBlob(originalFilename(this.itemName), file))] : []),
     )
   }
@@ -302,8 +302,8 @@ export class DetailModal {
   private renderSource(a: Attempt): void {
     setText(this.sourceCode, a.svg || a.content || '(空)')
     this.paneActions.get('source')!.replaceChildren(
-      this.action('复制源码', 'lucide:copy', () => this.onCopy(a.svg || a.content)),
-      this.action('下载源码', 'lucide:download', () => downloadText(svgFilename(this.itemName, a.seq), a.svg || a.content)),
+      this.action('复制源码', 'lucide:copy', '复制 SVG 源码到剪贴板', () => this.onCopy(a.svg || a.content)),
+      this.action('下载源码', 'lucide:download', '下载 SVG 源码文件', () => downloadText(svgFilename(this.itemName, a.seq), a.svg || a.content)),
     )
   }
 
@@ -311,11 +311,11 @@ export class DetailModal {
     setClass(this.replay.root, 'ish-hidden', !a.svg)
     setClass(this.replayEmpty, 'ish-hidden', Boolean(a.svg))
     this.paneActions.get('replay')!.replaceChildren(
-      this.action('复制 SVG', 'lucide:copy', () => this.onCopy(a.svg)),
+      this.action('复制 SVG', 'lucide:copy', '复制 SVG 到剪贴板', () => this.onCopy(a.svg)),
     )
   }
 
-  private action(label: string, ico: string, onClick: () => void): HTMLElement {
-    return el('button', { type: 'button', class: 'ish-btn ish-btn--sm', onClick }, icon(ico), label)
+  private action(label: string, ico: string, title: string, onClick: () => void): HTMLElement {
+    return el('button', { type: 'button', class: 'ish-btn ish-btn--sm', title, onClick }, icon(ico), label)
   }
 }

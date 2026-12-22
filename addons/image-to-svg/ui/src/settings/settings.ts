@@ -42,7 +42,7 @@ export class SettingsBar {
     })
     this.refreshLabel = el('span', {}, '刷新')
     this.refreshBtn = el('button', {
-      type: 'button', class: 'ish-btn ish-btn--sm',
+      type: 'button', class: 'ish-btn ish-btn--sm', title: '重新读取可用模型列表',
       onClick: () => this.host.onRefresh(),
     }, icon('lucide:refresh-cw'), this.refreshLabel)
 

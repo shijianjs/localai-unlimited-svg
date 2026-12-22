@@ -242,3 +242,9 @@
 - 用户反馈：既然上了 iconify，就全方位应用（按钮、tab、参数信息图标）；页头简介「被截断」、生成参数两行 + 简介两行太长，参考官方 studio 压成简短一行，说明装不下用信息图标悬浮显示。
 - 实现：`shared/dom.ts` 新增 `infoTip(text)`（`lucide:info` + `.ish-tip__bubble` 悬浮气泡）；主 tab / 详情四 tab / 工具条 / 卡片操作 / 刷新按钮 / 参数标签全部加语义图标；页头简介与「生成参数」标题压成单行，长说明移入 `infoTip`。气泡初版向上展开（`bottom: calc(100% + 8px)`）在页头处被裁剪，改为向下展开（`top: calc(100% + 8px)`）。
 - 验证：typecheck/build 通过（bundle 139.1KB）；zip 安装 generation 19；Playwright `check_native.mjs` 全流程通过——26 个 `<iconify-icon>` 全加载、`6` 个 infoTip、页头简介行高 20px / 生成参数标题行高 23px（均单行）、真实 GPU 生成、详情 1280×824 关闭按钮距右 18px、对比两栏 592×592、源码 10624 chars、回放 120 帧、Escape 关闭、历史 1 条，`errors: []`；`check_icons.mjs` 确认悬浮气泡完整可见无裁剪；恢复 compose 授权开关后 generation 19 保留。
+
+## 卡片按钮防换行：首按钮带文字 + 其余纯图标（2026-12-23）
+
+- 用户反馈：加图标后卡片操作按钮换行了；建议每组第一个主按钮保留文字，后面按钮改纯图标，按钮用 `title` 之类浮框加说明。
+- 实现：`shared/dom.ts` 新增 `iconButton(title, ico, onClick, variant)` 生成 `ish-btn--icon`（28×28，原生 `title` + `aria-label` 说明）；工作区卡片操作行「生成 SVG」（首，带文字）+ 清空结果/移除（图标）、尝试卡「回放」（首）+ 复制/下载（图标）、工作区工具条「添加图片」「批量生成」（主，带文字）+ 取消/清空工作区（图标）、历史卡「添加到工作区」（首）+ 下载 SVG/删除（图标）；`.ish-card-info .ish-actions` 与 `.ish-attempt-actions` 设 `flex-wrap: nowrap`；详情弹窗宽 1280px 保留文字按钮并统一补 `title`。
+- 验证：typecheck/build 通过（bundle 140.6KB）；zip 安装 generation 20；Playwright `check_cards.mjs` 复现两张卡片 + 真实生成 + 历史卡，四组操作行 `singleLine: true`（行高=最高按钮高 36px），每个按钮 `title` 非空；`check_native.mjs` 全流程通过（真实 GPU 生成、详情 1280×822、对比两栏 592×592、回放、Escape 关闭、历史 1 条），`errors: []`；恢复 compose 授权开关后 generation 20 保留。

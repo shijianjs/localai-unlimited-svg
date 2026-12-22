@@ -1,7 +1,7 @@
 // History view: toolbar, empty state and the archive of finished SVG records.
 // Retained mode: cards are keyed by record id and reused across updates.
 
-import { el, icon, setText, setClass } from '../shared/dom'
+import { el, icon, iconButton, setText, setClass } from '../shared/dom'
 import { svgDataUrl } from '../domain/svg'
 import type { HistoryRecord } from '../types'
 
@@ -70,23 +70,21 @@ class HistoryCard {
       ? el('img', { class: 'ish-hthumb', src: record.thumb, alt: record.name })
       : '无缩略图')
     if (!record.thumb) this.thumb.classList.add('ish-hthumb-empty')
+    const addBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
+      title: '添加到工作区继续生成', 'aria-label': '添加到工作区',
+      onClick: () => this.host.onAddToWorkspace(record) },
+      icon('lucide:folder-plus'), '添加到工作区')
+    addBtn.disabled = !Boolean(record.file || record.prepared)
     this.actions.replaceChildren(
-      this.action('添加到工作区', 'lucide:folder-plus', () => this.host.onAddToWorkspace(record),
-        Boolean(record.file || record.prepared)),
-      ...(record.svg ? [this.action('下载 SVG', 'lucide:download',
-        () => this.host.onDownload(record.name, record), true)] : []),
-      this.action('删除', 'lucide:trash-2', () => this.host.onDelete(record.id), true, 'danger'),
+      addBtn,
+      ...(record.svg ? [iconButton('下载 SVG', 'lucide:download',
+        () => this.host.onDownload(record.name, record))] : []),
+      iconButton('删除这条记录', 'lucide:trash-2',
+        () => this.host.onDelete(record.id), 'danger'),
     )
     this.preview.replaceChildren(record.svg
       ? el('img', { src: svgDataUrl(record.svg), alt: `T${record.seq}` })
       : el('code', { class: 'ish-code' }, record.content || '(空响应)'))
-  }
-
-  private action(label: string, ico: string, onClick: () => void, enabled: boolean, variant = ''): HTMLElement {
-    const cls = ['ish-btn', 'ish-btn--sm', variant && `ish-btn--${variant}`].filter(Boolean).join(' ')
-    const btn = el('button', { type: 'button', class: cls, onClick }, icon(ico), label)
-    btn.disabled = !enabled
-    return btn
   }
 }
 
@@ -102,7 +100,7 @@ export class HistoryView {
 
   constructor(host: HistoryHost) {
     this.host = host
-    this.clearBtn = el('button', { type: 'button', class: 'ish-btn',
+    this.clearBtn = el('button', { type: 'button', class: 'ish-btn', title: '清空全部历史记录',
       onClick: () => this.host.onClearAll() }, icon('lucide:trash-2'), '清空历史')
     this.hint = el('p', { class: 'ish-muted' })
     this.empty = el('div', { class: 'ish-empty' },

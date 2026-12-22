@@ -38,6 +38,7 @@ addons/image-to-svg/
 - **样式隔离**：每份组件 `.css` 由 esbuild 以 `loader: { '.css': 'text' }` 内联进 bundle，惰性构造成一份 `CSSStyleSheet`，一次性 `adopt` 进 shadow root（`manifest.ui.css` 已移除，宿主不再注入 scoped `<style>`）。主题靠 `:root` 上继承的 `--dk-*` 变量穿过 shadow 边界，不写 `[data-theme]`。
 - **语义标签名**：业务区块用 `<ish-*>` 自定义元素（`ish-app` / `ish-header` / `ish-settings` / `ish-tabs` / `ish-toolbar` / `ish-workspace` / `ish-grid` / `ish-card` / `ish-attempt` / `ish-live-card` / `ish-history` / `ish-history-card` / `ish-detail` / `ish-replay`），F12 里结构一目了然、便于 debug。注册用 `shared/tags.ts` 的 `defineIfMissing`（查 `customElements.get`，已注册就跳过，同 ktjs-dom-kit 的 `DefineIfMissing.kt`，重复 import 安全）。这些是 light-DOM 语义容器，整页仍只在一个 shadow root 里装配样式；自定义元素默认 `display: inline`，故 `base.css` 给 `ish-*` 补 `display: block` 兜底，具体布局交给 `.ish-*` 类规则。
 - **图标**：`<iconify-icon>`（side-effect import 注册，在线版按 `font-size` 定尺寸），与宿主前端解耦。全方位使用：主 tab（工作区/历史）、详情四 tab（预览/对比/源码/回放）、工具条与卡片操作按钮（添加图片/批量生成/取消/清空/复制/下载/原图下载/添加到工作区/删除/重播/播放暂停等）、刷新按钮都带语义图标；参数提示与简介/生成参数区说明改为 hover 悬浮 `infoTip`（`lucide:info`），气泡向下展开避免页头裁剪。
+- **按钮分组防换行**：每组并排操作里第一个主按钮保留文字，其余副按钮收成纯图标（`shared/dom.ts` 的 `iconButton`，`ish-btn--icon` 28×28），鼠标悬浮由原生 `title` + `aria-label` 给出说明；`.ish-card-info .ish-actions` / `.ish-attempt-actions` 设 `flex-wrap: nowrap`，窄卡片下也不再折行。详情弹窗宽 1280px 不换行，按钮保留文字并补 `title`。
 - **类型检查**：`npm run typecheck` 用 `tsc --noEmit`；`npm run build` 用 esbuild 编译 `index.ts` 并守卫 bundle 不含 `from 'react'` / `require()`。
 
 **关于 `ui/sdk.d.ts`**：它不是上游发布的官方类型包，而是本插件按 `SDK_VERSION = 2` 自维护的一份类型声明，仅覆盖桥接需要的 `sdk.React` / `sdk.core.fetch` / `sdk.notify`，用于 `npm run typecheck`。上游 `core/http/react-ui` 为纯 JS/JSX，未随包提供 `.d.ts`。若上游升级 SDK，需同步核对这一份声明。
@@ -93,7 +94,8 @@ LocalAI 的 add-on 契约要求每个 add-on 都有可执行文件，即使它�
 - **卡片信息分层与按钮精简**：结果卡头部只留 `T?`、耗时、token；temperature/top_p/top_k/max_tokens、
   模型、时间等详细参数移到「详情」放大弹窗。历史卡片只保留「添加到工作区」「下载 SVG」「删除」三个
   常用按钮，不常用的「原图下载」「回放」「复制」以及和点击图片重复的「详情」按钮都收进详情页，
-  避免按钮挤出卡片；点击预览图即打开详情。
+  避免按钮挤出卡片；点击预览图即打开详情。每组按钮仅首按钮带文字、其余纯图标 + `title` 悬浮说明，
+  保证窄卡片下操作行不折行。
 - **详情弹窗四 tab**：预览 / 对比 / 源码 / 回放，可来回切换，操作按钮放在各自 tab 内部：
   - 预览：复制 SVG、下载 SVG
   - 对比：左侧原图（预处理输入）右侧生成 SVG，下载 SVG、原图下载

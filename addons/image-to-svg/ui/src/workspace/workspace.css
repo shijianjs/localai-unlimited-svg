@@ -50,6 +50,18 @@
   gap: 6px;
 }
 
+/* Keep a card's action row on one line: one labelled primary + icon-only peers. */
+.ish-card-info .ish-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.ish-card-info .ish-actions .ish-btn--primary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .ish-attempts {
   border-top: 1px solid var(--dk-edge, #d0d7de);
   display: flex;
@@ -87,9 +99,9 @@
 
 .ish-attempt-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin-left: auto;
   flex-shrink: 0;
 }

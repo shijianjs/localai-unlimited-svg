@@ -46,6 +46,15 @@ export function infoTip(text: string): HTMLElement {
   return el('span', { class: 'ish-tip', tabIndex: 0, 'aria-label': text }, ico, bubble)
 }
 
+/** Compact icon-only button; the label lives in the native tooltip + aria-label. */
+export function iconButton(title: string, ico: string, onClick: () => void,
+  variant = ''): HTMLButtonElement {
+  const cls = ['ish-btn', 'ish-btn--icon', variant && `ish-btn--${variant}`]
+    .filter(Boolean).join(' ')
+  return el('button', { type: 'button', class: cls, title, 'aria-label': title, onClick },
+    icon(ico))
+}
+
 /** Append a child list, skipping null/undefined/false. */
 export function append(parent: Node, children: Child[]): void {
   for (const child of children) {
