@@ -4,17 +4,17 @@
 
 const SVG_RE = /<svg\b[\s\S]*?<\/svg>/i
 
-export function extractSvg(text) {
+export function extractSvg(text: string | null | undefined): string | null {
   if (typeof text !== 'string' || !text) return null
   const match = SVG_RE.exec(text)
   return match ? match[0] : null
 }
 
-export function svgDataUrl(svg) {
+export function svgDataUrl(svg: string): string {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }
 
-export function svgFilename(sourceName, seq) {
+export function svgFilename(sourceName: string, seq: number): string {
   const base = String(sourceName || 'image')
     .replace(/\.[^.]+$/, '')
     .replace(/[\\/:*?"<>|]+/g, '_')
@@ -22,7 +22,7 @@ export function svgFilename(sourceName, seq) {
   return `${base}-t${seq || 1}.svg`
 }
 
-export function downloadText(filename, text, mime = 'image/svg+xml;charset=utf-8') {
+export function downloadText(filename: string, text: string, mime = 'image/svg+xml;charset=utf-8'): void {
   const blob = new Blob([text], { type: mime })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -35,7 +35,7 @@ export function downloadText(filename, text, mime = 'image/svg+xml;charset=utf-8
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function downloadBlob(filename, blob) {
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -46,14 +46,14 @@ export function downloadBlob(filename, blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function originalFilename(name) {
+export function originalFilename(name: string): string {
   const base = String(name || 'image')
     .replace(/[\\/:*?"<>|]+/g, '_')
     .slice(0, 120) || 'image'
   return base
 }
 
-export async function copyText(text) {
+export async function copyText(text: string): Promise<void> {
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
     await navigator.clipboard.writeText(text)
     return

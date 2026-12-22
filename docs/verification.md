@@ -125,3 +125,11 @@
 - 空状态虚线框说明文字显式 `white-space: normal`（此前被 `.svgwb button{white-space:nowrap}` 覆盖导致溢出），`overflow: false`。
 - 回放帧派生改为只在 `<defs>` 外可见图形标签处切帧、折入首帧白底与首个彩色图形、自适应 ~7s 播放时长；真实 SVG 从 104 帧（前几十帧白屏）降为 23 帧、首帧即含可见彩色图形、零白屏。
 - Playwright 全流程验证（check_v2.mjs）10 项通过：temperature=0.5、tooltip 可见、空状态无溢出、流式绘制、历史归档 1 条、回放首帧 5 元素 / 帧 1/13、详情信息完整、刷新后工作区 0 / 历史 1、空工作区批量按钮禁用、清空工作区不影响历史，无 console/page error。
+
+## TypeScript 迁移 + 详情四 tab + 卡片精简（2026-12-22）
+
+- UI 源文件全部迁移为 TypeScript（`index.tsx`、`types.ts`、`history.ts`、`svg.ts`、`prepare-image.ts`、`replay.ts`），新增 `tsconfig.json`（严格模式、`jsxFactory: h`、`noEmit`）与 `sdk.d.ts`（宿主注入的 `sdk.React` / `sdk.core.fetch` / `sdk.notify` 类型）。`import type * as React from 'react'` 被 esbuild 完全擦除，`build.mjs` 入口改为 `index.tsx`，同时保留 no-React-import / no-require 守卫。`npm run typecheck`（`tsc --noEmit`）与 `npm run build` 均通过。
+- 布局：模型下拉框限宽 240px（此前 `.svgwb-model-row select { max-width: none; flex: 1 }` 会撑满整行）；`.svgwb-head h1 + p { margin-top: 10px }` 与 `.svgwb-settings { margin-top: 18px }` 补回被宿主 `.ao-page .page-header { margin-bottom: 0 }` 清掉的间距。
+- 卡片精简：历史卡片仅保留「添加到工作区」「下载 SVG」「删除」，移除「原图下载 / 回放 / 复制」与重复的「详情」按钮，点预览图打开详情；工作区结果卡头部移除重复「详情」按钮。
+- 详情弹窗改为四 tab（预览 / 对比 / 源码 / 回放），可来回切换，操作按钮放各自 tab 内；补齐 `.svgwb-detail-tabs` / `.svgwb-detail-tab(-active)` / `.svgwb-tab-pane` / `.svgwb-tab-actions` 样式，回放舞台高度改为 `min(58vh, 520px)` 适配 tab 内布局。
+- 播放验证：安装 generation 8，Playwright `check_v4.mjs` 全流程通过——模型下拉框 240px、简介上边距 10px / 参数区上边距 18px、工作区卡片按钮 `["回放","复制","下载"]`、历史卡片按钮 `["添加到工作区","下载 SVG","删除"]`、四 tab 切换与各 tab 操作按钮齐全、对比 tab 原图 2048 / SVG 1024 均渲染正常，无 console/page error；截图 `tmp/v4-home.png` / `tmp/v4-preview.png` / `tmp/v4-compare.png` / `tmp/v4-replay.png` 目视确认布局协调。

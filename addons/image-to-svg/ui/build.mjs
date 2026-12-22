@@ -11,7 +11,7 @@ rmSync(out, { recursive: true, force: true })
 mkdirSync(join(out, 'ui'), { recursive: true })
 
 await build({
-  entryPoints: [join(src, 'index.jsx')],
+  entryPoints: [join(src, 'index.tsx')],
   outfile: join(out, 'ui', 'image-to-svg.js'),
   bundle: true,
   format: 'esm',

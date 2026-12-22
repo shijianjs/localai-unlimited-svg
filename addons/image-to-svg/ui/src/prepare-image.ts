@@ -15,19 +15,19 @@ const PRECISION_BITS = 22
 const PRECISION_SCALE = 1 << PRECISION_BITS
 const ROUND_BIAS = 1 << (PRECISION_BITS - 1)
 
-function clip8(value) {
+function clip8(value: number): number {
   const v = Math.floor(value / PRECISION_SCALE)
   return v < 0 ? 0 : v > 255 ? 255 : v
 }
 
-function bicubic(x) {
+function bicubic(x: number): number {
   const a = Math.abs(x)
   if (a < 1.0) return 1.5 * a * a * a - 2.5 * a * a + 1.0
   if (a < 2.0) return -0.5 * a * a * a + 2.5 * a * a - 4.0 * a + 2.0
   return 0.0
 }
 
-function buildWeights(inSize, outSize) {
+function buildWeights(inSize: number, outSize: number): Array<{ idx: Int32Array; w: Int32Array }> {
   const scale = inSize / outSize
   const filterScale = Math.max(1.0, scale)
   const support = 2.0 * filterScale
@@ -64,7 +64,7 @@ function buildWeights(inSize, outSize) {
   return out
 }
 
-function bicubicResize(src, sw, sh, tw, th) {
+function bicubicResize(src: Uint8ClampedArray, sw: number, sh: number, tw: number, th: number): Uint8ClampedArray {
   const xWeights = buildWeights(sw, tw)
   // Pillow's 8bpc path writes each pass to an 8-bit image, so the horizontal
   // result is rounded to bytes before the vertical pass reads it.
@@ -131,7 +131,7 @@ function bicubicResize(src, sw, sh, tw, th) {
  * @returns {Promise<{dataUrl: string, width: number, height: number,
  *   sourceWidth: number, sourceHeight: number}>}
  */
-export async function prepareImage(file, size = TARGET) {
+export async function prepareImage(file: File, size = TARGET): Promise<{ dataUrl: string; width: number; height: number; sourceWidth: number; sourceHeight: number }> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   try {
     const sw = bitmap.width
@@ -143,7 +143,7 @@ export async function prepareImage(file, size = TARGET) {
     const sourceCanvas = document.createElement('canvas')
     sourceCanvas.width = sw
     sourceCanvas.height = sh
-    const sctx = sourceCanvas.getContext('2d', { willReadFrequently: true })
+    const sctx = sourceCanvas.getContext('2d', { willReadFrequently: true })!
     if (!sctx) throw new Error('浏览器不支持 2D canvas')
     sctx.fillStyle = '#ffffff'
     sctx.fillRect(0, 0, sw, sh)
@@ -161,11 +161,14 @@ export async function prepareImage(file, size = TARGET) {
     const outCanvas = document.createElement('canvas')
     outCanvas.width = size
     outCanvas.height = size
-    const octx = outCanvas.getContext('2d')
+    const octx = outCanvas.getContext('2d')!
     if (!octx) throw new Error('浏览器不支持 2D canvas')
     octx.fillStyle = `rgb(${PAD_COLOR}, ${PAD_COLOR}, ${PAD_COLOR})`
     octx.fillRect(0, 0, size, size)
-    const resized = new ImageData(pixels, tw, th)
+    // createImageData avoids TS 7's stricter ArrayBufferLike vs ImageDataArray
+    // overload; the pixel values are identical to `new ImageData(pixels, tw, th)`.
+    const resized = octx.createImageData(tw, th)
+    resized.data.set(pixels)
     octx.putImageData(resized, Math.floor((size - tw) / 2), Math.floor((size - th) / 2))
 
     return {

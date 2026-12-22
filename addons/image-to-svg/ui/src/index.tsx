@@ -1,11 +1,17 @@
-import { prepareImage } from './prepare-image.js'
-import { extractSvg, svgDataUrl, svgFilename, downloadText, downloadBlob, originalFilename, copyText } from './svg.js'
-import { loadHistory, saveRecord, deleteHistoryItem, clearHistory } from './history.js'
-import { LiveSvg, replayPrefixes } from './replay.js'
+import { prepareImage } from './prepare-image'
+import { extractSvg, svgDataUrl, svgFilename, downloadText, downloadBlob, originalFilename, copyText } from './svg'
+import { loadHistory, saveRecord, deleteHistoryItem, clearHistory } from './history'
+import { LiveSvg, replayPrefixes } from './replay'
+import type * as React from 'react'
+import type { AddonSdk, Addon } from '../sdk'
+import type {
+  Settings, SettingKey, Attempt, HistoryRecord, WorkItem,
+  LiveState, RendererApi, ViewContext,
+} from './types'
 
 const SETTINGS_KEY = 'unlimited-svg-image-to-svg-settings-v2'
 const DEFAULT_MODEL = 'unlimited-svg-q5_k_m'
-const DEFAULT_SETTINGS = {
+const DEFAULT_SETTINGS: Settings = {
   model: DEFAULT_MODEL,
   temperature: 0.5,
   top_p: 0.95,
@@ -14,45 +20,51 @@ const DEFAULT_SETTINGS = {
 }
 
 // Short, hoverable hints shown next to each sampling parameter.
-const PARAM_TIPS = {
+const PARAM_TIPS: Record<string, string> = {
   temperature: '采样温度。官方 recipe 用 0（贪心解码，最稳定），调高会得到不同的试验结果；top_p / top_k 在 temperature=0 时基本不起作用。',
   top_p: '核采样阈值（0–1）。temperature=0 时不起作用。',
   top_k: '每步保留的候选 token 数。temperature=0 时不起作用。',
   max_tokens: '单次最多生成的 token 数。复杂 SVG 可能需要 3000 以上，太小会截断。',
 }
 
-function uid() {
+type DetailTab = 'preview' | 'compare' | 'source' | 'replay'
+
+function uid(): string {
   const c = globalThis.crypto
   if (c && typeof c.randomUUID === 'function') return c.randomUUID()
   return 'id-' + Math.random().toString(16).slice(2) + Date.now().toString(16)
 }
 
-function num(value, fallback) {
+function num(value: number | '' | undefined, fallback: number): number {
   if (value === '' || value === null || value === undefined) return fallback
   const n = Number(value)
   return Number.isFinite(n) ? n : fallback
 }
 
-function loadSettings() {
+function errMsg(e: unknown): string {
+  return e && typeof e === 'object' && 'message' in e ? String((e as Error).message) : String(e)
+}
+
+function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY)
     if (!raw) return { ...DEFAULT_SETTINGS }
-    const parsed = JSON.parse(raw)
+    const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SETTINGS }
-    return { ...DEFAULT_SETTINGS, ...parsed }
+    return { ...DEFAULT_SETTINGS, ...(parsed as Partial<Settings>) }
   } catch (_e) {
     return { ...DEFAULT_SETTINGS }
   }
 }
 
-function formatBytes(n) {
+function formatBytes(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return ''
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
   return `${(n / 1024 / 1024).toFixed(1)} MB`
 }
 
-function formatTime(ts) {
+function formatTime(ts: number): string {
   if (!ts) return ''
   try {
     return new Date(ts).toLocaleString()
@@ -61,18 +73,18 @@ function formatTime(ts) {
   }
 }
 
-function inputMeta(prepared) {
+function inputMeta(prepared: WorkItem['prepared']): string {
   if (!prepared) return ''
   return `输入 ${prepared.width}×${prepared.height}（原图 ${prepared.sourceWidth}×${prepared.sourceHeight}）`
 }
 
-export function createAddon(sdk) {
+export function createAddon(sdk: AddonSdk): Addon {
   const h = sdk.React.createElement
   const { useState, useEffect, useRef, useMemo } = sdk.React
   const Fragment = sdk.React.Fragment
   const notify = sdk.notify || { info() {}, success() {}, warning() {}, error() {} }
 
-  function InfoTip({ text }) {
+  function InfoTip({ text }: { text: string }) {
     return (
       <span className="svgwb-info" tabIndex={0} aria-label={text}>
         <span className="svgwb-info-icon" aria-hidden="true">i</span>
@@ -81,7 +93,11 @@ export function createAddon(sdk) {
     )
   }
 
-  function ParamField({ name, label, step, min, max, value, onChange, disabled }) {
+  function ParamField(props: {
+    name: string; label: string; step: number; min?: number; max?: number
+    value: number | ''; onChange(value: number | ''): void; disabled?: boolean
+  }) {
+    const { name, label, step, min, max, value, onChange, disabled } = props
     return (
       <label>
         <span className="svgwb-param-label">{label}<InfoTip text={PARAM_TIPS[name]} /></span>
@@ -99,8 +115,11 @@ export function createAddon(sdk) {
   }
 
   // Compact attempt header: only the essentials. Full parameters and timestamp
-  // live in the detail (zoom) modal, keeping the card readable.
-  function AttemptHead({ seq, elapsedMs, usage, actions }) {
+  // live in the detail modal, keeping the card readable.
+  function AttemptHead(props: {
+    seq: number; elapsedMs: number; usage: Attempt['usage']; actions: React.ReactNode
+  }) {
+    const { seq, elapsedMs, usage, actions } = props
     return (
       <div className="svgwb-attempt-head">
         <span className="svgwb-seq">T{seq}</span>
@@ -113,7 +132,14 @@ export function createAddon(sdk) {
     )
   }
 
-  function AttemptCard({ attempt, onView, onCopy, onDownload, onReplay }) {
+  function AttemptCard(props: {
+    attempt: Attempt
+    onView(attempt: Attempt): void
+    onCopy(svg: string): void
+    onDownload(attempt: Attempt): void
+    onReplay(attempt: Attempt): void
+  }) {
+    const { attempt, onView, onCopy, onDownload, onReplay } = props
     return (
       <div className="svgwb-attempt">
         <AttemptHead
@@ -125,7 +151,6 @@ export function createAddon(sdk) {
               {attempt.svg && <button type="button" onClick={() => onReplay(attempt)}>回放</button>}
               {attempt.svg && <button type="button" onClick={() => onCopy(attempt.svg)}>复制</button>}
               {attempt.svg && <button type="button" onClick={() => onDownload(attempt)}>下载</button>}
-              <button type="button" onClick={() => onView(attempt)}>详情</button>
             </Fragment>
           )}
         />
@@ -143,14 +168,17 @@ export function createAddon(sdk) {
   // Live streaming card. The growing SVG is rendered straight into a DOM host
   // by LiveSvg (O(new bytes) per chunk), so frequent React re-renders are not
   // needed to keep the drawing smooth.
-  function LiveCard({ item, registerRenderer }) {
-    const hostRef = useRef(null)
-    const textRef = useRef(null)
+  function LiveCard({ item, registerRenderer }: {
+    item: WorkItem
+    registerRenderer(id: string, api: RendererApi | null): void
+  }) {
+    const hostRef = useRef<HTMLDivElement | null>(null)
+    const textRef = useRef<HTMLPreElement | null>(null)
     useEffect(() => {
       const host = hostRef.current
       if (!host) return undefined
       const live = new LiveSvg(host)
-      const api = {
+      const api: RendererApi = {
         feed(text) {
           live.feed(text)
           if (textRef.current) textRef.current.textContent = text.slice(0, 20000)
@@ -165,7 +193,7 @@ export function createAddon(sdk) {
         <div className="svgwb-attempt-head">
           <span className="svgwb-seq">T{(item.attempts.length || 0) + 1}</span>
           <span className="svgwb-live-chip">streaming…</span>
-          <span className="svgwb-meta">{item.live.elapsedMs ? `${(item.live.elapsedMs / 1000).toFixed(1)}s` : ''}</span>
+          <span className="svgwb-meta">{item.live && item.live.elapsedMs ? `${(item.live.elapsedMs / 1000).toFixed(1)}s` : ''}</span>
         </div>
         <div className="svgwb-live-host" ref={hostRef} />
         <div className="svgwb-live-caption">生成中，SVG 正在逐段绘制…</div>
@@ -174,9 +202,18 @@ export function createAddon(sdk) {
     )
   }
 
-  function ItemCard({
-    item, busy, onGenerate, onClear, onRemove, onView, onCopy, onDownload, onReplay, registerRenderer,
+  function ItemCard(props: {
+    item: WorkItem; busy: boolean
+    onGenerate(item: WorkItem): void
+    onClear(id: string): void
+    onRemove(id: string): void
+    onView(name: string, attempt: Attempt, item: WorkItem): void
+    onCopy(svg: string): void
+    onDownload(name: string, attempt: Attempt): void
+    onReplay(name: string, attempt: Attempt): void
+    registerRenderer(id: string, api: RendererApi | null): void
   }) {
+    const { item, busy, onGenerate, onClear, onRemove, onView, onCopy, onDownload, onReplay, registerRenderer } = props
     const preparing = item.status === 'preparing'
     const generating = item.status === 'generating'
     return (
@@ -225,9 +262,16 @@ export function createAddon(sdk) {
     )
   }
 
-  // History tab card: one archived finished attempt. Read-only with respect to
-  // generation — it never feeds back into the workspace or batch generate.
-  function HistoryCard({ record, onView, onCopy, onDownload, onDownloadOriginal, onReplay, onAddToWorkspace, onDelete }) {
+  // History tab card. Only the three frequently used actions stay here; the
+  // rest (original download / replay / copy / detail) live in the detail modal.
+  function HistoryCard(props: {
+    record: HistoryRecord
+    onView(record: HistoryRecord): void
+    onDownload(name: string, attempt: Attempt): void
+    onAddToWorkspace(record: HistoryRecord): void
+    onDelete(id: string): void
+  }) {
+    const { record, onView, onDownload, onAddToWorkspace, onDelete } = props
     return (
       <article className="svgwb-hcard">
         <div className="svgwb-hcard-top">
@@ -248,88 +292,35 @@ export function createAddon(sdk) {
           actions={(
             <Fragment>
               <button type="button" onClick={() => onAddToWorkspace(record)} disabled={!record.file && !record.prepared}>添加到工作区</button>
-              {record.file && <button type="button" onClick={() => onDownloadOriginal(record)}>原图下载</button>}
-              {record.svg && <button type="button" onClick={() => onReplay(record.name, record)}>回放</button>}
-              {record.svg && <button type="button" onClick={() => onCopy(record.svg)}>复制</button>}
               {record.svg && <button type="button" onClick={() => onDownload(record.name, record)}>下载 SVG</button>}
-              <button type="button" onClick={() => onView(record.name, record)}>详情</button>
               <button type="button" className="svgwb-danger" onClick={() => onDelete(record.id)}>删除</button>
             </Fragment>
           )}
         />
         {record.svg ? (
-          <button type="button" className="svgwb-preview" onClick={() => onView(record.name, record)} title="点击查看详情">
+          <button type="button" className="svgwb-preview" onClick={() => onView(record)} title="点击查看详情">
             <img src={svgDataUrl(record.svg)} alt={`T${record.seq}`} />
           </button>
         ) : (
-          <pre className="svgwb-raw">{record.content || '(空响应)'}</pre>
+          <button type="button" className="svgwb-preview" onClick={() => onView(record)} title="点击查看详情">
+            <pre className="svgwb-raw">{record.content || '(空响应)'}</pre>
+          </button>
         )}
       </article>
     )
   }
 
-  function DetailModal({ itemName, attempt, onReplay, onClose }) {
-    const p = attempt.params || {}
-    const [showSource, setShowSource] = useState(false)
-    const [compare, setCompare] = useState(true)
-    const originalUrl = attempt.thumb || (attempt.prepared && attempt.prepared.dataUrl) || ''
-    const preparedUrl = attempt.prepared && attempt.prepared.dataUrl ? attempt.prepared.dataUrl : ''
-    return (
-      <div className="svgwb-modal" role="dialog" aria-modal="true" onClick={onClose}>
-        <div className="svgwb-modal-box" onClick={(e) => e.stopPropagation()}>
-          <div className="svgwb-modal-head">
-            <span className="svgwb-name">{itemName} · T{attempt.seq}</span>
-            <span className="svgwb-attempt-actions">
-              {originalUrl && <button type="button" onClick={() => setCompare((c) => !c)}>{compare ? '隐藏原图' : '对比原图'}</button>}
-              <button type="button" onClick={() => setShowSource((s) => !s)}>{showSource ? '隐藏源码' : '预览源码'}</button>
-              {attempt.svg && <button type="button" onClick={() => { onClose(); onReplay() }}>回放</button>}
-              <button type="button" onClick={() => copyInline(attempt.svg)}>复制</button>
-              <button type="button" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg)}>下载</button>
-              <button type="button" onClick={onClose}>关闭</button>
-            </span>
-          </div>
-          <div className="svgwb-detail-info">
-            <span><b>耗时</b> {attempt.elapsedMs ? `${(attempt.elapsedMs / 1000).toFixed(1)}s` : '—'}</span>
-            <span><b>token</b> {attempt.usage && attempt.usage.completion_tokens ? attempt.usage.completion_tokens : '—'}</span>
-            <span><b>temperature</b> {p.temperature ?? '—'}</span>
-            <span><b>top_p</b> {p.top_p ?? '—'}</span>
-            <span><b>top_k</b> {p.top_k ?? '—'}</span>
-            <span><b>max_tokens</b> {p.max_tokens ?? '—'}</span>
-            {attempt.model && <span><b>模型</b> {attempt.model}</span>}
-            {attempt.at && <span><b>时间</b> {formatTime(attempt.at)}</span>}
-          </div>
-          <div className="svgwb-modal-body">
-            {showSource ? (
-              <pre className="svgwb-detail-source">{attempt.svg || attempt.content || '(空)'}</pre>
-            ) : compare && originalUrl ? (
-              <div className="svgwb-compare">
-                <div className="svgwb-compare-pane">
-                  <div className="svgwb-compare-label">原图{preparedUrl && preparedUrl !== originalUrl ? '（预处理输入）' : ''}</div>
-                  <img src={preparedUrl || originalUrl} alt="原图" />
-                </div>
-                <div className="svgwb-compare-pane">
-                  <div className="svgwb-compare-label">生成的 SVG</div>
-                  <img src={svgDataUrl(attempt.svg)} alt={`T${attempt.seq}`} />
-                </div>
-              </div>
-            ) : (
-              <img src={svgDataUrl(attempt.svg)} alt={`T${attempt.seq}`} />
-            )}
-          </div>
-        </div>
-      </div>
+  // Replay player used inside the detail modal's "回放" tab.
+  function ReplayPlayer({ attempt }: { attempt: Attempt }) {
+    const frames = useMemo(
+      () => replayPrefixes(attempt.svg || attempt.content || '', 120),
+      [attempt],
     )
-  }
-
-  // Replay modal: reproduce the SVG drawing process from the saved SVG text.
-  function ReplayModal({ itemName, attempt, onClose }) {
-    const frames = useMemo(() => replayPrefixes(attempt.svg || attempt.content || '', 120), [attempt])
-    const hostRef = useRef(null)
-    const liveRef = useRef(null)
+    const hostRef = useRef<HTMLDivElement | null>(null)
+    const liveRef = useRef<LiveSvg | null>(null)
     const lastFedRef = useRef(-1)
     const [playing, setPlaying] = useState(true)
     const [index, setIndex] = useState(0)
-    const [showSource, setShowSource] = useState(false)
 
     useEffect(() => {
       const host = hostRef.current
@@ -339,7 +330,6 @@ export function createAddon(sdk) {
       return () => { liveRef.current = null }
     }, [])
 
-    // Sequential play feeds only the next prefix; seeking backwards rebuilds.
     useEffect(() => {
       if (!frames.length || !liveRef.current) return
       const live = liveRef.current
@@ -358,86 +348,179 @@ export function createAddon(sdk) {
         setPlaying(false)
         return undefined
       }
-      // Aim for ~7s total regardless of how many shapes the SVG has.
       const delay = Math.max(90, Math.min(400, Math.round(7000 / (frames.length - 1))))
       const timer = setTimeout(() => setIndex((i) => i + 1), delay)
       return () => clearTimeout(timer)
     }, [playing, index, frames.length])
 
-    const current = frames[Math.min(index, Math.max(0, frames.length - 1))] || ''
+    return (
+      <div className="svgwb-replay-body">
+        <div className="svgwb-replay-stage">
+          <div className="svgwb-live-host" ref={hostRef} />
+        </div>
+        <div className="svgwb-replay-bar">
+          <button type="button" onClick={() => { setIndex(0); setPlaying(true) }}>重播</button>
+          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={frames.length < 2}>
+            {playing ? '暂停' : '播放'}
+          </button>
+          <input
+            type="range"
+            min="0"
+            max={Math.max(0, frames.length - 1)}
+            value={index}
+            onChange={(e) => { setPlaying(false); setIndex(Number(e.target.value)) }}
+          />
+          <span className="svgwb-meta">
+            {frames.length ? `帧 ${index + 1} / ${frames.length}` : '无回放'}
+          </span>
+        </div>
+      </div>
+    )
+  }
+
+  // Detail modal: four tabs. Each tab owns its action buttons, so the header
+  // only carries the tab switcher and close.
+  function DetailModal({ itemName, attempt, onClose }: {
+    itemName: string; attempt: Attempt; onClose(): void
+  }) {
+    const p = attempt.params || {}
+    const [tab, setTab] = useState<DetailTab>('preview')
+    const preparedUrl = attempt.prepared && attempt.prepared.dataUrl ? attempt.prepared.dataUrl : ''
+    const originalUrl = attempt.thumb || preparedUrl
+    const originalName = originalFilename(itemName)
+
+    const tabs: Array<{ id: DetailTab; label: string }> = [
+      { id: 'preview', label: '预览' },
+      { id: 'compare', label: '对比' },
+      { id: 'source', label: '源码' },
+      { id: 'replay', label: '回放' },
+    ]
 
     return (
       <div className="svgwb-modal" role="dialog" aria-modal="true" onClick={onClose}>
         <div className="svgwb-modal-box" onClick={(e) => e.stopPropagation()}>
           <div className="svgwb-modal-head">
-            <span className="svgwb-name">{itemName} · T{attempt.seq} · 生成回放</span>
+            <span className="svgwb-name">{itemName} · T{attempt.seq}</span>
             <span className="svgwb-attempt-actions">
-              <button type="button" onClick={() => { setIndex(0); setPlaying(true) }}>重播</button>
-              <button type="button" onClick={() => setPlaying((p) => !p)} disabled={frames.length < 2}>
-                {playing ? '暂停' : '播放'}
-              </button>
-              <button type="button" onClick={() => setShowSource((s) => !s)}>
-                {showSource ? '隐藏源码' : '显示源码'}
-              </button>
-              <button type="button" onClick={() => copyInline(attempt.svg)}>复制</button>
               <button type="button" onClick={onClose}>关闭</button>
             </span>
           </div>
-          <div className="svgwb-replay-body">
-            <div className="svgwb-replay-stage">
-              <div className="svgwb-live-host" ref={hostRef} />
-            </div>
-            {showSource && <pre className="svgwb-replay-source">{current}</pre>}
+          <div className="svgwb-detail-info">
+            <span><b>耗时</b> {attempt.elapsedMs ? `${(attempt.elapsedMs / 1000).toFixed(1)}s` : '—'}</span>
+            <span><b>token</b> {attempt.usage && attempt.usage.completion_tokens ? attempt.usage.completion_tokens : '—'}</span>
+            <span><b>temperature</b> {p.temperature ?? '—'}</span>
+            <span><b>top_p</b> {p.top_p ?? '—'}</span>
+            <span><b>top_k</b> {p.top_k ?? '—'}</span>
+            <span><b>max_tokens</b> {p.max_tokens ?? '—'}</span>
+            {attempt.model && <span><b>模型</b> {attempt.model}</span>}
+            {attempt.at && <span><b>时间</b> {formatTime(attempt.at)}</span>}
           </div>
-          <div className="svgwb-replay-bar">
-            <input
-              type="range"
-              min="0"
-              max={Math.max(0, frames.length - 1)}
-              value={index}
-              onChange={(e) => { setPlaying(false); setIndex(Number(e.target.value)) }}
-            />
-            <span className="svgwb-meta">
-              {frames.length ? `帧 ${index + 1} / ${frames.length}` : '无回放'}
-            </span>
+          <div className="svgwb-detail-tabs" role="tablist">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={tab === t.id ? 'svgwb-detail-tab svgwb-detail-tab-active' : 'svgwb-detail-tab'}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="svgwb-modal-body">
+            {tab === 'preview' && (
+              <div className="svgwb-tab-pane">
+                <img src={svgDataUrl(attempt.svg || '')} alt={`T${attempt.seq}`} />
+                <div className="svgwb-tab-actions">
+                  <button type="button" onClick={() => copyInline(attempt.svg)}>复制 SVG</button>
+                  <button type="button" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg)}>下载 SVG</button>
+                </div>
+              </div>
+            )}
+            {tab === 'compare' && (
+              <div className="svgwb-tab-pane">
+                {originalUrl ? (
+                  <div className="svgwb-compare">
+                    <div className="svgwb-compare-pane">
+                      <div className="svgwb-compare-label">原图{preparedUrl && preparedUrl !== originalUrl ? '（预处理输入）' : ''}</div>
+                      <img src={preparedUrl || originalUrl} alt="原图" />
+                    </div>
+                    <div className="svgwb-compare-pane">
+                      <div className="svgwb-compare-label">生成的 SVG</div>
+                      <img src={svgDataUrl(attempt.svg || '')} alt={`T${attempt.seq}`} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="svgwb-empty"><div>没有原图</div><p>这条记录没有保存输入图片，无法对比。</p></div>
+                )}
+                <div className="svgwb-tab-actions">
+                  <button type="button" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg)}>下载 SVG</button>
+                  {(attempt as HistoryRecord).file && (
+                    <button type="button" onClick={() => downloadBlob(originalName, (attempt as HistoryRecord).file as File)}>原图下载</button>
+                  )}
+                </div>
+              </div>
+            )}
+            {tab === 'source' && (
+              <div className="svgwb-tab-pane">
+                <pre className="svgwb-detail-source">{attempt.svg || attempt.content || '(空)'}</pre>
+                <div className="svgwb-tab-actions">
+                  <button type="button" onClick={() => copyInline(attempt.svg || attempt.content)}>复制源码</button>
+                  <button type="button" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg || attempt.content)}>下载源码</button>
+                </div>
+              </div>
+            )}
+            {tab === 'replay' && (
+              <div className="svgwb-tab-pane">
+                {attempt.svg ? (
+                  <ReplayPlayer attempt={attempt} />
+                ) : (
+                  <div className="svgwb-empty"><div>没有可回放的 SVG</div><p>这条记录只有原始文本。</p></div>
+                )}
+                <div className="svgwb-tab-actions">
+                  <button type="button" onClick={() => copyInline(attempt.svg)}>复制 SVG</button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
     )
   }
 
-  async function copyInline(svg) {
+  async function copyInline(svg: string): Promise<void> {
     if (!svg) return
     try {
       await copyText(svg)
       notify.success('已复制 SVG')
     } catch (e) {
-      notify.error('复制失败：' + (e && e.message ? e.message : String(e)))
+      notify.error('复制失败：' + (e && typeof e === 'object' && 'message' in e ? (e as Error).message : String(e)))
     }
   }
 
   function App() {
-    const [settings, setSettings] = useState(loadSettings)
-    const [models, setModels] = useState([])
+    const [settings, setSettings] = useState<Settings>(loadSettings)
+    const [models, setModels] = useState<string[]>([])
     const [loadingModels, setLoadingModels] = useState(false)
-    const [tab, setTab] = useState('work')
-    const [items, setItems] = useState([])
-    const [history, setHistory] = useState([])
+    const [tab, setTab] = useState<'work' | 'history'>('work')
+    const [items, setItems] = useState<WorkItem[]>([])
+    const [history, setHistory] = useState<HistoryRecord[]>([])
     const [busy, setBusy] = useState(false)
-    const [viewing, setViewing] = useState(null)
-    const [replaying, setReplaying] = useState(null)
+    const [viewing, setViewing] = useState<ViewContext | null>(null)
     const [globalError, setGlobalError] = useState('')
 
-    const abortRef = useRef(null)
+    const abortRef = useRef<AbortController | null>(null)
     const itemsRef = useRef(items)
-    const previewsRef = useRef(new Set())
-    const queueRef = useRef([])
+    const previewsRef = useRef(new Set<string>())
+    const queueRef = useRef<Array<{ id: string; file: File }>>([])
     const pumpingRef = useRef(false)
     const mountedRef = useRef(true)
-    const fileInputRef = useRef(null)
-    const liveRenderersRef = useRef(new Map())
+    const fileInputRef = useRef<HTMLInputElement | null>(null)
+    const liveRenderersRef = useRef(new Map<string, RendererApi>())
 
-    const registerRenderer = useRef((id, api) => {
+    const registerRenderer = useRef((id: string, api: RendererApi | null) => {
       if (api) liveRenderersRef.current.set(id, api)
       else liveRenderersRef.current.delete(id)
     }).current
@@ -476,34 +559,35 @@ export function createAddon(sdk) {
       loadModels()
     }, [])
 
-    function updateSetting(key, value) {
+    function updateSetting(key: SettingKey, value: Settings[SettingKey]): void {
       setSettings((prev) => ({ ...prev, [key]: value }))
     }
 
-    async function loadModels() {
+    async function loadModels(): Promise<void> {
       setLoadingModels(true)
       setGlobalError('')
       try {
         const res = await sdk.core.fetch('/v1/models')
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const data = await res.json()
-        const rows = Array.isArray(data && data.data) ? data.data : []
+        const data = await res.json() as { data?: Array<{ id?: unknown }> }
+        const list = data && data.data
+        const rows = Array.isArray(list) ? list : []
         const ids = rows
           .map((row) => row && row.id)
-          .filter((id) => typeof id === 'string' && id.startsWith('unlimited-svg'))
+          .filter((id): id is string => typeof id === 'string' && id.startsWith('unlimited-svg'))
           .sort()
         setModels(ids)
         if (ids.length) {
           setSettings((prev) => (ids.includes(prev.model) ? prev : { ...prev, model: ids[0] }))
         }
       } catch (e) {
-        setGlobalError('读取模型列表失败：' + (e && e.message ? e.message : String(e)))
+        setGlobalError('读取模型列表失败：' + errMsg(e))
       } finally {
         setLoadingModels(false)
       }
     }
 
-    async function prepareItem(id, file) {
+    async function prepareItem(id: string, file: File): Promise<void> {
       try {
         const [prepared, thumb] = await Promise.all([prepareImage(file), makeThumb(file)])
         if (!mountedRef.current) return
@@ -513,12 +597,12 @@ export function createAddon(sdk) {
       } catch (e) {
         if (!mountedRef.current) return
         setItems((prev) => prev.map((it) => (
-          it.id === id ? { ...it, status: 'error', error: '预处理失败：' + (e && e.message ? e.message : String(e)) } : it
+          it.id === id ? { ...it, status: 'error', error: '预处理失败：' + errMsg(e) } : it
         )))
       }
     }
 
-    async function makeThumb(file) {
+    async function makeThumb(file: File): Promise<string> {
       try {
         const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
         const max = 160
@@ -528,7 +612,7 @@ export function createAddon(sdk) {
         const canvas = document.createElement('canvas')
         canvas.width = w
         canvas.height = hh
-        canvas.getContext('2d').drawImage(bmp, 0, 0, w, hh)
+        canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, hh)
         if (typeof bmp.close === 'function') bmp.close()
         return canvas.toDataURL('image/jpeg', 0.8)
       } catch (_e) {
@@ -536,12 +620,12 @@ export function createAddon(sdk) {
       }
     }
 
-    async function pumpPrepare() {
+    async function pumpPrepare(): Promise<void> {
       if (pumpingRef.current) return
       pumpingRef.current = true
       try {
         while (queueRef.current.length) {
-          const job = queueRef.current.shift()
+          const job = queueRef.current.shift()!
           await prepareItem(job.id, job.file)
         }
       } finally {
@@ -549,7 +633,7 @@ export function createAddon(sdk) {
       }
     }
 
-    function addFiles(fileList) {
+    function addFiles(fileList: FileList | File[] | null): void {
       const files = Array.from(fileList || []).filter((f) => f && String(f.type || '').startsWith('image/'))
       if (!files.length) {
         notify.warning('请选择图片文件')
@@ -570,11 +654,11 @@ export function createAddon(sdk) {
             previewUrl,
             thumb: '',
             prepared: null,
-            status: 'preparing',
+            status: 'preparing' as const,
             error: '',
             attempts: [],
             live: null,
-          },
+          } satisfies WorkItem,
         }
       })
       setItems((prev) => [...pairs.map((p) => p.item), ...prev])
@@ -582,7 +666,7 @@ export function createAddon(sdk) {
       pumpPrepare()
     }
 
-    function removeItem(id) {
+    function removeItem(id: string): void {
       const target = itemsRef.current.find((it) => it.id === id)
       if (target && previewsRef.current.has(target.previewUrl)) {
         URL.revokeObjectURL(target.previewUrl)
@@ -591,12 +675,12 @@ export function createAddon(sdk) {
       setItems((prev) => prev.filter((it) => it.id !== id))
     }
 
-    function clearAttempts(id) {
+    function clearAttempts(id: string): void {
       setItems((prev) => prev.map((it) => (it.id === id ? { ...it, attempts: [], error: '', live: null } : it)))
     }
 
-    function archiveAttempt(item, attempt) {
-      const record = {
+    function archiveAttempt(item: WorkItem, attempt: Attempt): void {
+      const record: HistoryRecord = {
         recordType: 'attempt',
         id: attempt.id,
         at: attempt.at,
@@ -617,27 +701,30 @@ export function createAddon(sdk) {
       saveRecord(record).catch(() => {})
     }
 
-    async function generateOne(item, controller) {
+    async function generateOne(item: WorkItem, controller: AbortController): Promise<void> {
       if (!item.prepared) throw new Error('图片尚未完成预处理')
-      const params = {
+      const chosenModel = settings.model || DEFAULT_MODEL
+      const params: Settings = {
+        model: chosenModel,
         temperature: num(settings.temperature, 0.5),
         top_p: num(settings.top_p, 0.95),
         top_k: Math.max(0, Math.round(num(settings.top_k, 64))),
         max_tokens: Math.max(1, Math.round(num(settings.max_tokens, 16384))),
       }
-      const chosenModel = settings.model || DEFAULT_MODEL
       const started = performance.now()
       let text = ''
-      let usage = null
+      let usage: Attempt['usage'] = null
       let lastUi = 0
 
-      const setLive = (patch) => {
+      const setLive = (patch: Partial<LiveState>) => {
         if (!mountedRef.current) return
         const now = performance.now()
-        if (patch.force || now - lastUi >= 120) {
+        if (now - lastUi >= 120) {
           lastUi = now
           setItems((prev) => prev.map((it) => (
-            it.id === item.id ? { ...it, live: { ...(it.live || {}), ...patch } } : it
+            it.id === item.id
+              ? { ...it, live: { text: it.live?.text || '', elapsedMs: 0, ...(it.live || {}), ...patch } }
+              : it
           )))
         }
       }
@@ -686,7 +773,7 @@ export function createAddon(sdk) {
           const { value, done } = await reader.read()
           if (done) break
           buffer += decoder.decode(value, { stream: true })
-          let cut
+          let cut: number
           while ((cut = buffer.indexOf('\n\n')) >= 0) {
             const block = buffer.slice(0, cut)
             buffer = buffer.slice(cut + 2)
@@ -695,7 +782,7 @@ export function createAddon(sdk) {
               if (line.startsWith('data:')) data += line.slice(5).trim()
             }
             if (!data || data === '[DONE]') continue
-            let chunk
+            let chunk: any
             try {
               chunk = JSON.parse(data)
             } catch (_e) {
@@ -707,7 +794,7 @@ export function createAddon(sdk) {
             if (delta) {
               if (typeof delta.content === 'string') piece = delta.content
               else if (Array.isArray(delta.content)) {
-                piece = delta.content.map((p) => (typeof p === 'string' ? p : (p && p.text) || '')).join('')
+                piece = delta.content.map((p: any) => (typeof p === 'string' ? p : (p && p.text) || '')).join('')
               }
             }
             if (!piece) continue
@@ -717,7 +804,6 @@ export function createAddon(sdk) {
             setLive({ text, elapsedMs: Math.round(performance.now() - started) })
           }
         }
-        // Flush any trailing buffer without its final blank line.
         if (buffer.trim()) {
           for (const line of buffer.split('\n')) {
             if (!line.startsWith('data:')) continue
@@ -742,13 +828,13 @@ export function createAddon(sdk) {
         if (!mountedRef.current) return
         const current = itemsRef.current.find((it) => it.id === item.id) || item
         const seq = (current.attempts ? current.attempts.length : 0) + 1
-        const attempt = {
+        const attempt: Attempt = {
           id: uid(),
           seq,
           at: Date.now(),
           elapsedMs,
           content: text,
-          svg,
+          svg: svg || '',
           model: chosenModel,
           params,
           usage,
@@ -766,22 +852,19 @@ export function createAddon(sdk) {
         if (svg) archiveAttempt(current, attempt)
       } catch (e) {
         if (!mountedRef.current) return
-        if (e && e.name === 'AbortError') {
-          setItems((prev) => prev.map((it) => (
-            it.id === item.id ? { ...it, status: 'ready', live: null, error: '已取消本次生成' } : it
-          )))
-        } else {
-          setItems((prev) => prev.map((it) => (
-            it.id === item.id ? { ...it, status: 'error', live: null, error: e && e.message ? e.message : String(e) } : it
-          )))
-        }
+        const aborted = e && typeof e === 'object' && (e as Error).name === 'AbortError'
+        setItems((prev) => prev.map((it) => (
+          it.id === item.id
+            ? { ...it, status: aborted ? 'ready' : 'error', live: null, error: aborted ? '已取消本次生成' : errMsg(e) }
+            : it
+        )))
         throw e
       } finally {
         clearInterval(elapsedTimer)
       }
     }
 
-    async function generateSingle(item) {
+    async function generateSingle(item: WorkItem): Promise<void> {
       if (busy || !item.prepared) return
       const controller = new AbortController()
       abortRef.current = controller
@@ -790,14 +873,14 @@ export function createAddon(sdk) {
       try {
         await generateOne(item, controller)
       } catch (e) {
-        if (e && e.name !== 'AbortError') notify.error(e.message || String(e))
+        if (!(e && typeof e === 'object' && (e as Error).name === 'AbortError')) notify.error(errMsg(e))
       } finally {
         setBusy(false)
         abortRef.current = null
       }
     }
 
-    async function generateBatch() {
+    async function generateBatch(): Promise<void> {
       if (busy) return
       const ready = itemsRef.current.filter((it) => it.prepared)
       if (!ready.length) {
@@ -814,7 +897,7 @@ export function createAddon(sdk) {
           try {
             await generateOne(item, controller)
           } catch (e) {
-            if (e && e.name === 'AbortError') break
+            if (e && typeof e === 'object' && (e as Error).name === 'AbortError') break
           }
         }
       } finally {
@@ -823,23 +906,20 @@ export function createAddon(sdk) {
       }
     }
 
-    function cancel() {
+    function cancel(): void {
       if (abortRef.current) abortRef.current.abort()
     }
 
-    function downloadSvg(itemName, attempt) {
-      downloadText(svgFilename(itemName, attempt.seq), attempt.svg)
+    function downloadSvg(itemName: string, attempt: Attempt): void {
+      downloadText(svgFilename(itemName, attempt.seq), attempt.svg || attempt.content)
     }
 
-    function downloadOriginal(record) {
+    function downloadOriginal(record: HistoryRecord): void {
       if (!record.file) return
       downloadBlob(originalFilename(record.name), record.file)
     }
 
-    // Bring a historical input back into the workspace so it can be regenerated
-    // with fresh settings. Prefer the original File (re-prepared identically);
-    // fall back to the stored prepared input if the File was not available.
-    function addToWorkspace(record) {
+    function addToWorkspace(record: HistoryRecord): void {
       if (busy) return
       if (record.file) {
         addFiles([record.file])
@@ -852,9 +932,9 @@ export function createAddon(sdk) {
         id: uid(),
         name: record.name || 'image',
         size: 0,
-        file: null,
+        file: new File([], record.name || 'image'),
         createdAt: Date.now(),
-        previewUrl: record.thumb || record.prepared.dataUrl,
+        previewUrl: record.thumb || record.prepared!.dataUrl,
         thumb: record.thumb || '',
         prepared: record.prepared,
         status: 'ready',
@@ -865,30 +945,26 @@ export function createAddon(sdk) {
       notify.success('已添加到工作区')
     }
 
-    function viewAttempt(itemName, attempt, item) {
-      const enriched = item
+    function viewAttempt(itemName: string, attempt: Attempt, item?: WorkItem | HistoryRecord): void {
+      const enriched: Attempt = item
         ? { ...attempt, thumb: item.thumb || '', prepared: item.prepared || null }
         : attempt
       setViewing({ itemName, attempt: enriched })
     }
 
-    function replayAttempt(itemName, attempt) {
-      setReplaying({ itemName, attempt })
-    }
-
-    function deleteHistoryRecord(id) {
+    function deleteHistoryRecord(id: string): void {
       deleteHistoryItem(id).catch(() => {})
       setHistory((prev) => prev.filter((r) => r.id !== id))
     }
 
-    function clearWorkspace() {
+    function clearWorkspace(): void {
       for (const url of previewsRef.current) URL.revokeObjectURL(url)
       previewsRef.current.clear()
       queueRef.current = []
       setItems([])
     }
 
-    function clearAllHistory() {
+    function clearAllHistory(): void {
       clearHistory().catch(() => {})
       setHistory([])
     }
@@ -945,19 +1021,19 @@ export function createAddon(sdk) {
             </span>
           </label>
           <ParamField
-            name="temperature" label="temperature" step="0.05" min="0" max="2"
+            name="temperature" label="temperature" step={0.05} min={0} max={2}
             value={settings.temperature} onChange={(v) => updateSetting('temperature', v)} disabled={busy}
           />
           <ParamField
-            name="top_p" label="top_p" step="0.01" min="0" max="1"
+            name="top_p" label="top_p" step={0.01} min={0} max={1}
             value={settings.top_p} onChange={(v) => updateSetting('top_p', v)} disabled={busy}
           />
           <ParamField
-            name="top_k" label="top_k" step="1" min="0"
+            name="top_k" label="top_k" step={1} min={0}
             value={settings.top_k} onChange={(v) => updateSetting('top_k', v)} disabled={busy}
           />
           <ParamField
-            name="max_tokens" label="max_tokens" step="256" min="1"
+            name="max_tokens" label="max_tokens" step={256} min={1}
             value={settings.max_tokens} onChange={(v) => updateSetting('max_tokens', v)} disabled={busy}
           />
         </section>
@@ -1027,7 +1103,7 @@ export function createAddon(sdk) {
                     onView={viewAttempt}
                     onCopy={copyInline}
                     onDownload={downloadSvg}
-                    onReplay={replayAttempt}
+                    onReplay={(name, a) => viewAttempt(name, a)}
                     registerRenderer={registerRenderer}
                   />
                 ))}
@@ -1053,11 +1129,8 @@ export function createAddon(sdk) {
                   <HistoryCard
                     key={record.id}
                     record={record}
-                    onView={viewAttempt}
-                    onCopy={copyInline}
+                    onView={(r) => viewAttempt(r.name, r, r)}
                     onDownload={downloadSvg}
-                    onDownloadOriginal={downloadOriginal}
-                    onReplay={replayAttempt}
                     onAddToWorkspace={addToWorkspace}
                     onDelete={deleteHistoryRecord}
                   />
@@ -1071,23 +1144,14 @@ export function createAddon(sdk) {
           <DetailModal
             itemName={viewing.itemName}
             attempt={viewing.attempt}
-            onReplay={() => replayAttempt(viewing.itemName, viewing.attempt)}
             onClose={() => setViewing(null)}
-          />
-        )}
-
-        {replaying && (
-          <ReplayModal
-            itemName={replaying.itemName}
-            attempt={replaying.attempt}
-            onClose={() => setReplaying(null)}
           />
         )}
       </div>
     )
   }
 
-  function Component({ page }) {
+  function Component({ page }: { page: string }) {
     if (page !== 'convert') return null
     return <App />
   }

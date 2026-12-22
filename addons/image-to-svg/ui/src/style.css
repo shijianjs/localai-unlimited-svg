@@ -65,8 +65,11 @@
   margin: 0;
 }
 
-.svgwb-head p {
-  margin: 0;
+/* The host's `.ao-page .page-header` zeroes its bottom margin, and
+   `.page-header__supporting` has margin 0. Give the title/description some
+   breathing room both between them and before the settings block. */
+.svgwb-head h1 + p {
+  margin: 10px 0 0;
   color: var(--dk-muted, #656d76);
   max-width: 64ch;
 }
@@ -109,6 +112,7 @@
   border: 1px solid var(--dk-edge, #d0d7de);
   border-radius: var(--dk-radius-2, 10px);
   background: var(--dk-inset, #f6f8fa);
+  margin-top: 18px;
   margin-bottom: 12px;
 }
 
@@ -130,19 +134,23 @@
   width: 116px;
 }
 
+/* Cap the model select so a long list of ids cannot stretch the whole row. */
 .svgwb-model-field {
-  flex: 1 1 240px;
+  flex: 0 1 320px;
+  max-width: 100%;
 }
 
 .svgwb-model-row {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .svgwb-model-row select {
-  flex: 1;
-  max-width: none;
+  flex: 1 1 auto;
+  width: 240px;
+  max-width: 240px;
   min-width: 0;
 }
 
@@ -556,21 +564,72 @@
   border-bottom: 1px solid var(--dk-edge, #d0d7de);
 }
 
-.svgwb-modal-body {
-  flex: 1;
-  overflow: auto;
-  padding: 16px;
-  background: #ffffff;
+/* Detail modal tab strip (preview / compare / source / replay). */
+.svgwb-detail-tabs {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  gap: 4px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--dk-edge, #d0d7de);
 }
 
-.svgwb-modal-body img {
+.svgwb-detail-tab {
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--dk-muted, #656d76);
+  padding: 9px 14px !important;
+  font-weight: 600;
+}
+
+.svgwb-detail-tab:hover:not(:disabled) {
+  background: var(--dk-hover, #f3f4f6) !important;
+  color: var(--dk-text, #1f2328);
+}
+
+.svgwb-detail-tab-active {
+  border-bottom-color: var(--dk-accent, #0969da) !important;
+  color: var(--dk-accent, #0969da) !important;
+}
+
+.svgwb-detail-tab-active:hover:not(:disabled) {
+  color: var(--dk-accent, #0969da) !important;
+}
+
+.svgwb-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+}
+
+.svgwb-tab-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  overflow: auto;
+}
+
+.svgwb-tab-pane > img {
   display: block;
   max-width: 100%;
-  max-height: 78vh;
+  max-height: 68vh;
   object-fit: contain;
+}
+
+/* Action buttons belong to each tab pane, not the modal header. */
+.svgwb-tab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
 
 /* Side-by-side original / generated SVG comparison in the detail modal. */
@@ -578,6 +637,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-self: stretch;
   width: 100%;
   align-items: start;
 }
@@ -611,6 +671,7 @@
 .svgwb-detail-source {
   margin: 0;
   align-self: stretch;
+  width: 100%;
   max-height: 72vh;
   overflow: auto;
   padding: 10px 12px;
@@ -688,13 +749,11 @@
 }
 
 .svgwb-replay-body {
-  flex: 1;
-  min-height: 0;
+  align-self: stretch;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  overflow: auto;
-  padding: 16px;
-  gap: 12px;
+  gap: 0;
 }
 
 .svgwb-replay-stage {
@@ -702,7 +761,7 @@
   flex: none;
   /* Unlimited-SVG emits a 1024x1024 square. A tall, bounded stage lets the
      whole square show at a readable size, centered by preserveAspectRatio. */
-  height: min(68vh, 620px);
+  height: min(58vh, 520px);
   max-width: 100%;
   background: #ffffff;
   border: 1px solid var(--dk-edge, #d0d7de);
@@ -738,7 +797,10 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border-top: 1px solid var(--dk-edge, #d0d7de);
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-top: 0;
+  border-radius: 0 0 var(--dk-radius-1, 6px) var(--dk-radius-1, 6px);
+  background: var(--dk-inset, #f6f8fa);
 }
 
 .svgwb-replay-bar input[type="range"] {

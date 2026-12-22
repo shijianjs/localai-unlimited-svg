@@ -14,14 +14,14 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 const TAG_SRC = '<(\\/)?([a-zA-Z][\\w:-]*)((?:"[^"]*"|\'[^\']*\'|[^"\'>])*)>'
 const ATTR_SRC = '([:\\w.-]+)\\s*=\\s*("([^"]*)"|\'([^\']*)\'|[^\\s"\'=<>`]+)'
 
-function decodeEntities(s) {
+function decodeEntities(s: string): string {
   if (s.indexOf('&') === -1) return s
   const el = document.createElement('div')
   el.innerHTML = s
-  return el.textContent
+  return el.textContent || s
 }
 
-function setAttrs(el, attrs) {
+function setAttrs(el: Element, attrs: string): void {
   const re = new RegExp(ATTR_SRC, 'g')
   let m
   while ((m = re.exec(attrs)) !== null) {
@@ -38,7 +38,14 @@ function setAttrs(el, attrs) {
 }
 
 export class LiveSvg {
-  constructor(host) {
+  host: HTMLElement
+  cut!: number
+  svg!: SVGSVGElement | null
+  parent!: Element | null
+  stack!: Element[]
+  complete!: boolean
+
+  constructor(host: HTMLElement) {
     this.host = host
     this.reset()
   }
@@ -52,7 +59,7 @@ export class LiveSvg {
     if (this.host) this.host.replaceChildren()
   }
 
-  ensureRoot(raw) {
+  ensureRoot(raw: string): boolean {
     const start = raw.indexOf('<svg')
     if (start === -1) return false
     const gt = raw.indexOf('>', start)
@@ -66,7 +73,7 @@ export class LiveSvg {
     root.setAttribute('height', '100%')
     root.setAttribute('preserveAspectRatio', root.getAttribute('preserveAspectRatio') || 'xMidYMid meet')
     this.host.replaceChildren(root)
-    this.svg = root
+    this.svg = root as SVGSVGElement
     this.parent = root
     this.stack = []
     this.cut = gt + 1
@@ -75,7 +82,7 @@ export class LiveSvg {
 
   // Feed all text received so far (not just the delta). Returns true once the
   // closing </svg> has been consumed.
-  feed(raw) {
+  feed(raw: string): boolean {
     if (typeof raw !== 'string' || !raw) return false
     if (this.complete) return true
     if (raw.indexOf('<svg') === -1) return false
@@ -94,19 +101,19 @@ export class LiveSvg {
       const attrs = m[3] || ''
       const between = delta.slice(textFrom, m.index)
       if (between.trim()) {
-        this.parent.appendChild(document.createTextNode(decodeEntities(between)))
+        this.parent?.appendChild(document.createTextNode(decodeEntities(between)))
       }
       textFrom = re.lastIndex
       if (!isClose) {
         const el = document.createElementNS(SVG_NS, name)
         setAttrs(el, attrs)
-        this.parent.appendChild(el)
+        this.parent?.appendChild(el)
         if (!/\/\s*$/.test(attrs)) {
-          this.stack.push(this.parent)
+          if (this.parent) this.stack.push(this.parent)
           this.parent = el
         }
       } else {
-        if (this.stack.length) this.parent = this.stack.pop()
+        if (this.stack.length) this.parent = this.stack.pop() ?? null
       }
       consumed = re.lastIndex
       if (name.toLowerCase() === 'svg' && isClose) {
@@ -140,12 +147,12 @@ const DEFS_TAGS = new Set([
 // of *visible* elements so every frame advances the picture. The leading
 // <defs> block is folded into the first frame so gradients/clips are already
 // defined when shapes start referencing them.
-export function replayPrefixes(svg, maxFrames = 120) {
+export function replayPrefixes(svg: string, maxFrames = 120): string[] {
   if (typeof svg !== 'string' || !svg) return []
   const start = svg.indexOf('<svg')
   if (start === -1) return []
   const body = svg.slice(start)
-  const cuts = []
+  const cuts: number[] = []
   const re = new RegExp(TAG_SRC, 'g')
   let inDefs = false
   let m
@@ -183,7 +190,7 @@ export function replayPrefixes(svg, maxFrames = 120) {
   const unique = cuts.filter((c, i) => i === 0 || c !== cuts[i - 1])
   const count = unique.length
   if (count <= maxFrames) return unique.map((c) => body.slice(0, c))
-  const out = []
+  const out: string[] = []
   for (let i = 0; i < maxFrames; i++) {
     const idx = Math.round((i * (count - 1)) / (maxFrames - 1))
     const prefix = body.slice(0, unique[idx])

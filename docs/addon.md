@@ -9,13 +9,19 @@ addons/image-to-svg/
   manifest.json                 add-on 清单（UI page: convert）
   main.go                       LocalAI 官方 idle 运行时
   Dockerfile                    构建 linux/amd64 可执行文件
-  ui/src/index.jsx              页面：工作区/历史双 tab、上传、调参、反复试验、批量、流式预览、回放、详情
-  ui/src/prepare-image.js       与 PIL 逐像素一致的 2048² 灰底预处理
-  ui/src/svg.js                 SVG 提取、data URL、复制、下载
-  ui/src/history.js             IndexedDB 归档（每条为一条已完成 attempt，独立于工作区）
-  ui/src/replay.js              LiveSvg 增量渲染器 + 按可见图形派生回放帧
+  ui/src/index.tsx              页面：工作区/历史双 tab、上传、调参、反复试验、批量、流式预览、详情弹窗
+  ui/src/types.ts               共享领域类型（Settings / Attempt / HistoryRecord / WorkItem…）
+  ui/src/prepare-image.ts       与 PIL 逐像素一致的 2048² 灰底预处理
+  ui/src/svg.ts                 SVG 提取、data URL、复制、下载
+  ui/src/history.ts             IndexedDB 归档（每条为一条已完成 attempt，独立于工作区）
+  ui/src/replay.ts              LiveSvg 增量渲染器 + 按可见图形派生回放帧
   ui/src/style.css              只用 --dk-* 主题变量
+  ui/tsconfig.json              TypeScript 严格模式配置（jsxFactory: h，noEmit）
+  ui/sdk.d.ts                   宿主注入的 sdk.React / sdk.core.fetch / sdk.notify 类型声明
 ```
+
+UI 源码用 TypeScript（`.ts` / `.tsx`）。`npm run typecheck` 跑 `tsc --noEmit`，`npm run build` 用 esbuild 直接编译 `index.tsx`；
+`import type * as React from 'react'` 会被 esbuild 完全擦除，bundle 仍不 import React、不调用 `require()`，继续由宿主通过 SDK 注入 React。
 
 打包结果：`dist/addons/image-to-svg-0.1.0-linux-amd64.zip`（不提交，构建产生）。
 
@@ -65,10 +71,18 @@ LocalAI 的 add-on 契约要求每个 add-on 都有可执行文件，即使它�
 - **归档时机**：`generateOne` 每完成一条带 `<svg>` 的结果，就调用 `saveRecord` 写一条独立记录到
   IndexedDB（`unlimited-svg-image-to-svg-history`）：输入缩略图（160px JPEG）、输入尺寸、SVG 文本、
   参数、usage、耗时、时间。旧版本按 item 存的记录会在 `loadHistory` 时自动迁移为平铺记录，不丢历史。
-- **卡片信息分层**：结果卡头部只留 `T?`、耗时、token 和操作按钮；temperature/top_p/top_k/max_tokens、
-  模型、时间等详细参数移到「详情」放大弹窗，避免 4 行信息挤在一起。
+- **卡片信息分层与按钮精简**：结果卡头部只留 `T?`、耗时、token；temperature/top_p/top_k/max_tokens、
+  模型、时间等详细参数移到「详情」放大弹窗。历史卡片只保留「添加到工作区」「下载 SVG」「删除」三个
+  常用按钮，不常用的「原图下载」「回放」「复制」以及和点击图片重复的「详情」按钮都收进详情页，
+  避免按钮挤出卡片；点击预览图即打开详情。
+- **详情弹窗四 tab**：预览 / 对比 / 源码 / 回放，可来回切换，操作按钮放在各自 tab 内部：
+  - 预览：复制 SVG、下载 SVG
+  - 对比：左侧原图（预处理输入）右侧生成 SVG，下载 SVG、原图下载
+  - 源码：复制源码、下载源码
+  - 回放：内嵌播放器，复制 SVG
 - **参数提示**：`temperature` 默认 0.5；每个参数标签旁的 `ⓘ` 图标 hover/focus 显示提示气泡，
-  官方 recipe 的说明并入 temperature 的提示，不再占页面右侧空间。
+  官方 recipe 的说明并入 temperature 的提示，不再占页面右侧空间。模型下拉框限宽 240px，
+  标题与简介、简介与参数区之间留出上下边距。
 
 ### 流式预览与回放
 
@@ -97,10 +111,11 @@ LocalAI 的 add-on 契约要求每个 add-on 都有可执行文件，即使它�
 ## 构建
 
 ```bash
-# 1. 前端 bundle
+# 1. 前端 bundle（TypeScript）
 cd addons/image-to-svg/ui
 npm install
-node build.mjs
+npm run typecheck
+npm run build
 
 # 2. Go 可执行文件（需要 Docker 和 LocalAI 源码）
 #    LocalAI 的 module path 没有 /v5 后缀，不能直接 require v5.2.0；
@@ -138,4 +153,5 @@ mainPage: /app/addons/image-to-svg/convert
 - `manifest.json`、`zip-manifest.json`、可执行文件权限、UI 资产路径都被 LocalAI 接受。
 - 页面能正常渲染，无 console/page error；上传图片后预处理完成，卡片显示 `输入 2048×2048（原图 256×256）`。
 - 用路由拦截模拟 `/v1/chat/completions` 返回一个 SVG，页面能正确显示 `T1` 结果、耗时、token 数和预览；请求体里的模型、采样参数、` SVG:` 文本和 PNG data URL 都符合预期。
-- 真实后端端到端（Playwright 驱动浏览器）：上传 `kmp-duckdb-logo.png` → 流式期间出现 `streaming…` 卡片并逐段绘制出 SVG（中途已 56 个元素）→ 6.5s 完成 2411 tok，出现完整 SVG 预览和 `回放/复制/下载/放大` 按钮 → 回放弹窗显示 `帧 7 / 104` 进度条与绘制过程 → 刷新页面后历史仍在（1 个结果），无 console/page error。
+- 真实后端端到端（Playwright 驱动浏览器）：上传 `kmp-duckdb-logo.png` → 流式期间出现 `streaming…` 卡片并逐段绘制出 SVG（中途已 56 个元素）→ 6.5s 完成 2411 tok，出现完整 SVG 预览 → 刷新页面后历史仍在（1 个结果），无 console/page error。
+- TS 迁移 + 详情四 tab 端到端（`tmp/browser/check_v4.mjs`）：模型下拉框限宽 240px，标题/简介间距 10px、简介与参数区间距 18px；工作区结果卡按钮仅 `回放/复制/下载`（无重复「详情」），历史卡片仅 `添加到工作区/下载 SVG/删除`；点击预览图打开详情，四 tab（预览/对比/源码/回放）可来回切换且各自操作按钮齐全；对比 tab 原图 2048 / SVG 1024 均正常渲染，无 console/page error。
