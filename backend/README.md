@@ -76,8 +76,11 @@ docker build \
 在打 `v*` tag 或手动触发时，分别用 `Dockerfile`（CPU）和 `Dockerfile.gpu.ci`（GPU）
 构建并推送到 ghcr.io：
 
-- `ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64`
-- `ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64`
+- `ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu`
+- `ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12`
+
+标签刻意不带 `amd64`：LocalAI 的 `IsBackendCompatible` 把 `name + uri` 里的 `amd` 子串
+当作 AMD/ROCm 专用标记，会让 CPU 镜像在 NVIDIA 宿主上被过滤掉。
 
 这两个标签正是 `backends/dist/*.yaml` 里声明的 OCI 镜像，所以发布后别人可以直接从
 LocalAI 后端列表安装（meta backend 按宿主能力自动选 CPU 或 CUDA 12）。`CUDA_ARCHITECTURES`

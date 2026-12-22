@@ -34,8 +34,10 @@ gallery 分三条，和官方 `llama-cpp` 的结构一致（meta + 按 capabilit
 1. `unlimited-svg`：meta backend，没有 `uri`，用 `capabilities` 把宿主能力映射到具体镜像：
    `default → unlimited-svg-cpu`、`nvidia / nvidia-cuda-12 → unlimited-svg-cuda12`。
    `alias: unlimited-svg` 让两条 concrete 归到同一别名下，模型配置里的 `backend: unlimited-svg` 才能解析。
-2. `unlimited-svg-cpu`：CPU concrete，`uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64`。
-3. `unlimited-svg-cuda12`：CUDA 12 concrete，`uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64`，
+2. `unlimited-svg-cpu`：CPU concrete，`uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu`。
+   标签里**不能出现 `amd`**（哪怕是 `amd64`）——LocalAI 的 `IsBackendCompatible` 对 `name + uri`
+   做子串匹配，`amd` 会把 CPU 镜像误判成 AMD/ROCm 专用而在 NVIDIA/普通宿主上被过滤掉。
+3. `unlimited-svg-cuda12`：CUDA 12 concrete，`uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12`，
    tags 带 `gpu / CUDA / nvidia`，这样 `IsBackendCompatible` 只在 NVIDIA 宿主上展示它。
 
 library 用 `catalog.Release` 形状表达同样的三条。两条 concrete 都没有 digest，标 `mutable: true`；
@@ -46,8 +48,8 @@ library 用 `catalog.Release` 形状表达同样的三条。两条 concrete 都�
 
 ```bash
 python backends/generate.py \
-  --cpu-image ghcr.io/<you>/<repo>:latest-cpu-amd64 \
-  --gpu-image ghcr.io/<you>/<repo>:latest-gpu-nvidia-cuda-12-amd64
+  --cpu-image ghcr.io/<you>/<repo>:latest-cpu \
+  --gpu-image ghcr.io/<you>/<repo>:latest-gpu-nvidia-cuda-12
 # --image 仍是 --cpu-image 的别名，向后兼容
 ```
 

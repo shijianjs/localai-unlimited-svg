@@ -44,7 +44,7 @@
   - gguf
   - llama-cpp
   - cpu
-  artifact: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64
+  artifact: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu
   mutable: true
   os: linux
   arch: amd64
@@ -70,7 +70,7 @@
   - gpu
   - CUDA
   - nvidia
-  artifact: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64
+  artifact: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12
   mutable: true
   os: linux
   arch: amd64

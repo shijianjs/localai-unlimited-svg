@@ -34,7 +34,7 @@
   - gguf
   - llama-cpp
   - cpu
-  uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64
+  uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu
 - name: unlimited-svg-cuda12
   alias: unlimited-svg
   license: mit
@@ -52,4 +52,4 @@
   - gpu
   - CUDA
   - nvidia
-  uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64
+  uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12

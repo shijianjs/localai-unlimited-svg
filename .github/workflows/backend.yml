@@ -6,8 +6,8 @@ name: Publish backend images
 #
 # Trigger on tags (v*) or manually. The generated backends/dist/*.yaml point
 # at these exact tags:
-#   ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64
-#   ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64
+#   ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu
+#   ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12
 
 on:
   push:
@@ -50,7 +50,7 @@ jobs:
           build-contexts: |
             localai=localai-src
           push: true
-          tags: ${{ env.REGISTRY }}:latest-cpu-amd64
+          tags: ${{ env.REGISTRY }}:latest-cpu
 
   gpu:
     runs-on: ubuntu-24.04
@@ -79,4 +79,4 @@ jobs:
           build-args: |
             CUDA_ARCHITECTURES=${{ env.CUDA_ARCHITECTURES }}
           push: true
-          tags: ${{ env.REGISTRY }}:latest-gpu-nvidia-cuda-12-amd64
+          tags: ${{ env.REGISTRY }}:latest-gpu-nvidia-cuda-12

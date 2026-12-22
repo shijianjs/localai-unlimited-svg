@@ -24,8 +24,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "backends" / "dist"
 
 REGISTRY = "ghcr.io/shijianjs/localai-unlimited-svg"
-DEFAULT_CPU_IMAGE = f"{REGISTRY}:latest-cpu-amd64"
-DEFAULT_GPU_IMAGE = f"{REGISTRY}:latest-gpu-nvidia-cuda-12-amd64"
+# Avoid "amd" in the tag: LocalAI's IsBackendCompatible matches the substring
+# "amd" (in name + uri) and would classify a CPU image as AMD/ROCm-only.
+DEFAULT_CPU_IMAGE = f"{REGISTRY}:latest-cpu"
+DEFAULT_GPU_IMAGE = f"{REGISTRY}:latest-gpu-nvidia-cuda-12"
 
 META = "unlimited-svg"
 CPU = "unlimited-svg-cpu"

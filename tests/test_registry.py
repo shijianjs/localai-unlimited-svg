@@ -107,15 +107,20 @@ class BackendRegistryTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             module.validate_image("ghcr.io/shijianjs/localai-unlimited-svg:cpu")
         with self.assertRaises(SystemExit):
-            module.validate_image("oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64")
+            module.validate_image("oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu")
 
     def test_generator_custom_images(self):
         module = load_module("backends_generate_custom", "backends/generate.py")
-        cpu = "ghcr.io/example/usvg:latest-cpu-amd64"
-        gpu = "ghcr.io/example/usvg:latest-gpu-amd64"
+        cpu = "ghcr.io/example/usvg:latest-cpu"
+        gpu = "ghcr.io/example/usvg:latest-gpu-nvidia-cuda-12"
         gallery = module.gallery_entries(cpu, gpu)
         self.assertEqual(gallery[1]["uri"], f"oci://{cpu}")
         self.assertEqual(gallery[2]["uri"], f"oci://{gpu}")
+
+    def test_default_tags_avoid_amd_substring(self):
+        module = load_module("backends_generate_tags", "backends/generate.py")
+        for image in (module.DEFAULT_CPU_IMAGE, module.DEFAULT_GPU_IMAGE):
+            self.assertNotIn("amd", image, "IsBackendCompatible treats 'amd' as ROCm-only")
 
 
 class ApplySourcesTests(unittest.TestCase):

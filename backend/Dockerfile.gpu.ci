@@ -7,7 +7,7 @@
 # Usage (from repo root):
 #   docker build -f backend/Dockerfile.gpu.ci \
 #     --build-context localai=/path/to/LocalAI \
-#     -t ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64 .
+#     -t ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12 .
 #
 # CUDA_ARCHITECTURES defaults to sm_86 (RTX 3080 Ti used for local verification).
 # Override with -e/--build-arg CUDA_ARCHITECTURES="75;80;86;89;90" for a wider
