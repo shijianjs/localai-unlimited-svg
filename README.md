@@ -14,7 +14,7 @@
 
 | 层 | 本仓库产物 | LocalAI 机制 | 状态 |
 | --- | --- | --- | --- |
-| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | CPU/GPU 双镜像均已编译，本地真实推理均通过（GPU 已验证）；后端注册表含 meta + CPU + CUDA 12 三条，CI 可发布到 ghcr.io |
+| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery（可用→安装）/ `EXTERNAL_GRPC_BACKENDS` | CPU/GPU 双镜像由 GitHub CI 构建发布到 ghcr.io；镜像根为 flat 的 `run.sh` 布局，可从后端列表直接安装进「已安装」并真实推理；主 URI 走南大镜像 `ghcr.nju.edu.cn`，`ghcr.io` 作 mirror |
 | 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，模型源与后端源均已加载，模型可调用 |
 | UI 插件（图片转 SVG） | `image-to-svg` add-on（工作区/历史双 tab、传图、调参、批量、流式预览、回放、原图对比/源码/原图下载/添加到工作区） | add-on UI + `sdk.core.fetch` | 已安装并跑通；真实后端已接通，刷新不丢历史 |
 
@@ -59,6 +59,18 @@ python scripts/apply_sources.py --url http://localhost:6547
 
 详细格式说明、library 模式和 `EXTERNAL_GRPC_BACKENDS` 模式见 `docs/registry.md`。
 后端编译方式见 `backend/README.md`。
+
+### 从后端列表直接安装（不用本地编译）
+
+注册后端源并重启后，在 LocalAI 的「管理 → 模型与运行 → 后端 → 可用」里点安装
+`unlimited-svg-cuda12`（NVIDIA）或 `unlimited-svg-cpu`，即可进入「已安装」列表：
+
+- 镜像由 `.github/workflows/backend.yml` 用 GitHub CI 构建发布（CPU + CUDA 12 两个标签）。
+- 主 URI 是南京大学 ghcr 镜像 `ghcr.nju.edu.cn`（容器内可达、3–6 MB/s、无需 token），
+  `ghcr.io` 作为回退 mirror；国内网络不需要直连 ghcr.io。
+- 镜像根是 flat 布局（`/run.sh` + `/grpc-server.bin` + 所有 `.so`），符合 LocalAI OCI 后端契约；
+  之前只有 `/grpc-server` + `/opt/unlimited-svg` 的容器布局会报 `run file not found`。
+- 装了 OCI 后端后可以去掉 `EXTERNAL_GRPC_BACKENDS`；它优先于 gallery URI，留着会盖掉已安装后端。
 
 构建并安装「图片转 SVG」add-on：
 
