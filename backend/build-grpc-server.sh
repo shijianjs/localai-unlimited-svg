@@ -110,6 +110,12 @@ CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-86}"
 JOBS="${JOBS:-$(nproc)}"
 
 CMAKE_EXTRA=()
+# ggml defaults GGML_NATIVE=ON (-march=native). On GitHub Actions the CI
+# runner's CPU sets the baseline ISA for libggml-cpu.so, which can include
+# instructions (e.g. AVX-512/GFNI) the end user's CPU lacks -> SIGILL at
+# backend startup before "system info". OFF builds a portable x86-64 baseline
+# with runtime CPU-feature dispatch to all optimized kernels.
+CMAKE_EXTRA+=("-DGGML_NATIVE=OFF")
 if [ "$GGML_CUDA" = "ON" ]; then
   CMAKE_EXTRA+=("-DCMAKE_CUDA_ARCHITECTURES=$CUDA_ARCHITECTURES")
   # The LocalAI image ships only the CUDA runtime (libcudart), no driver stub
