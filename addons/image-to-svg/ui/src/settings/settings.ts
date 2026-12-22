@@ -2,7 +2,7 @@
 // Retained-mode component: every control is built once and held in fields;
 // named setters only update the affected node.
 
-import { el, setText, setClass } from '../shared/dom'
+import { el, icon, infoTip, setText } from '../shared/dom'
 import type { Settings, SettingKey } from '../types'
 
 const PARAM_TIPS: Record<string, string> = {
@@ -29,6 +29,7 @@ export class SettingsBar {
   readonly root: HTMLElement
   private readonly modelSelect: HTMLSelectElement
   private readonly refreshBtn: HTMLButtonElement
+  private readonly refreshLabel: HTMLElement
   private readonly inputs = new Map<SettingKey, HTMLInputElement>()
   private readonly host: SettingsHost
 
@@ -39,10 +40,11 @@ export class SettingsBar {
       'data-testid': 'svgwb-model-select',
       onChange: () => this.host.onChange('model', this.modelSelect.value as never),
     })
+    this.refreshLabel = el('span', {}, '刷新')
     this.refreshBtn = el('button', {
       type: 'button', class: 'ish-btn ish-btn--sm',
       onClick: () => this.host.onRefresh(),
-    }, '刷新')
+    }, icon('lucide:refresh-cw'), this.refreshLabel)
 
     const modelRow = el('div', { class: 'ish-settings__model-row' }, this.modelSelect, this.refreshBtn)
     const modelField = this.makeField('模型', modelRow, 'svgwb-model-field')
@@ -51,7 +53,7 @@ export class SettingsBar {
     this.root = el('ish-settings', { class: 'ish-section' },
       el('div', { class: 'ish-section__head' },
         el('h2', { class: 'ish-section__title' }, '生成参数'),
-        el('p', { class: 'ish-section__desc' }, '模型与采样参数，作用于每一次生成'),
+        infoTip('模型与采样参数，作用于每一次生成。temperature 默认 0.5，官方 recipe 用 0（贪心解码最稳定），调高可得到不同的试验结果。'),
       ),
       el('div', { class: 'ish-settings__row' }, modelField, ...fields),
     )
@@ -88,7 +90,7 @@ export class SettingsBar {
   /** Toggle the refresh button label while loading models. */
   setLoadingModels(loading: boolean): void {
     this.refreshBtn.disabled = loading
-    setText(this.refreshBtn, loading ? '读取中…' : '刷新')
+    setText(this.refreshLabel, loading ? '读取中…' : '刷新')
   }
 
   private makeParam(p: { key: SettingKey; label: string; min: string; max?: string }): HTMLElement {
@@ -102,18 +104,12 @@ export class SettingsBar {
       },
     })
     this.inputs.set(p.key, input)
-    const label = el('span', { class: 'ish-param-label' }, p.label, this.makeTip(PARAM_TIPS[p.key]))
+    const label = el('span', { class: 'ish-param-label' }, p.label, infoTip(PARAM_TIPS[p.key]))
     return this.makeField(label, input, `svgwb-param-${p.key}`)
   }
 
   private makeField(label: string | Node, control: Node, testId: string): HTMLElement {
     return el('div', { class: 'ish-field', 'data-testid': testId },
       el('label', { class: 'ish-field__label' }, label), control)
-  }
-
-  private makeTip(text: string): HTMLElement {
-    const bubble = el('span', { class: 'ish-tip__bubble', role: 'tooltip' }, text)
-    return el('span', { class: 'ish-tip', tabIndex: 0, 'aria-label': text },
-      el('span', { class: 'ish-tip__icon', 'aria-hidden': 'true' }, 'i'), bubble)
   }
 }

@@ -71,9 +71,9 @@ class AttemptCard {
     this.actions.replaceChildren()
     if (attempt.svg) {
       this.actions.append(
-        this.action('回放', () => this.host.onView(this.itemName, attempt, this.getSource())),
-        this.action('复制', () => this.host.onCopy(attempt.svg)),
-        this.action('下载', () => this.host.onDownload(this.itemName, attempt)),
+        this.action('回放', 'lucide:play', () => this.host.onView(this.itemName, attempt, this.getSource())),
+        this.action('复制', 'lucide:copy', () => this.host.onCopy(attempt.svg)),
+        this.action('下载', 'lucide:download', () => this.host.onDownload(this.itemName, attempt)),
       )
       const img = el('img', { src: svgDataUrl(attempt.svg), alt: `T${attempt.seq}` })
       this.body.replaceChildren(el('button', {
@@ -85,8 +85,9 @@ class AttemptCard {
     }
   }
 
-  private action(label: string, onClick: () => void): HTMLElement {
-    return el('button', { type: 'button', class: 'ish-btn ish-btn--ghost ish-btn--sm', onClick }, label)
+  private action(label: string, ico: string, onClick: () => void): HTMLElement {
+    return el('button', { type: 'button', class: 'ish-btn ish-btn--ghost ish-btn--sm', onClick },
+      icon(ico), label)
   }
 }
 
@@ -136,6 +137,7 @@ class ItemCard {
   private readonly metaNode: HTMLElement
   private readonly errorNode: HTMLElement
   private readonly genBtn: HTMLButtonElement
+  private readonly genLabel: HTMLElement
   private readonly clearBtn: HTMLButtonElement
   private readonly removeBtn: HTMLButtonElement
   private readonly attemptsWrap: HTMLElement
@@ -152,12 +154,13 @@ class ItemCard {
     this.nameNode = el('div', { class: 'ish-name', title: item.name })
     this.metaNode = el('div', { class: 'ish-meta' })
     this.errorNode = el('div', { class: 'ish-callout ish-callout--error', role: 'alert' })
+    this.genLabel = el('span', {}, '生成 SVG')
     this.genBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--primary',
-      onClick: () => this.host.onGenerate(this.id) })
+      onClick: () => this.host.onGenerate(this.id) }, icon('lucide:wand-sparkles'), this.genLabel)
     this.clearBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
-      onClick: () => this.host.onClearAttempts(this.id) }, '清空结果')
+      onClick: () => this.host.onClearAttempts(this.id) }, icon('lucide:eraser'), '清空结果')
     this.removeBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
-      onClick: () => this.host.onRemove(this.id) }, '移除')
+      onClick: () => this.host.onRemove(this.id) }, icon('lucide:trash-2'), '移除')
     this.attemptsWrap = el('div', { class: 'ish-attempts' })
     this.root = el('ish-card', { class: 'ish-card' },
       el('div', { class: 'ish-card-top' }, this.thumb,
@@ -177,7 +180,7 @@ class ItemCard {
       .filter(Boolean).join(' · '))
     setText(this.errorNode, item.error)
     setClass(this.errorNode, 'ish-hidden', !item.error)
-    setText(this.genBtn, item.status === 'generating' ? '生成中…' : item.attempts.length ? '再生成一次' : '生成 SVG')
+    setText(this.genLabel, item.status === 'generating' ? '生成中…' : item.attempts.length ? '再生成一次' : '生成 SVG')
     this.genBtn.disabled = busy || !item.prepared
     this.clearBtn.disabled = busy || !item.attempts.length
     this.removeBtn.disabled = busy || item.status === 'generating'
@@ -242,6 +245,7 @@ export class WorkspaceView {
   readonly root: HTMLElement
   private readonly addBtn: HTMLButtonElement
   private readonly batchBtn: HTMLButtonElement
+  private readonly batchLabel: HTMLElement
   private readonly cancelBtn: HTMLButtonElement
   private readonly clearBtn: HTMLButtonElement
   private readonly hint: HTMLElement
@@ -252,10 +256,11 @@ export class WorkspaceView {
 
   constructor(host: WorkspaceHost) {
     this.host = host
-    this.addBtn = this.button('添加图片', () => this.host.onAddFiles(), 'primary', 'upload')
-    this.batchBtn = this.button('批量生成', () => this.host.onGenerateBatch(), 'primary')
-    this.cancelBtn = this.button('取消', () => this.host.onCancel())
-    this.clearBtn = this.button('清空工作区', () => this.host.onClearWorkspace())
+    this.addBtn = this.button('添加图片', () => this.host.onAddFiles(), 'primary', 'lucide:image-plus')
+    this.batchLabel = el('span', {}, '批量生成')
+    this.batchBtn = this.button(this.batchLabel, () => this.host.onGenerateBatch(), 'primary', 'lucide:sparkles')
+    this.cancelBtn = this.button('取消', () => this.host.onCancel(), '', 'lucide:x')
+    this.clearBtn = this.button('清空工作区', () => this.host.onClearWorkspace(), '', 'lucide:trash-2')
     this.hint = el('p', { class: 'ish-muted' }, '也可以把图片直接拖进页面。完成的 SVG 自动存入「历史」，清空工作区不会影响历史。')
     this.empty = this.makeEmpty()
     this.grid = el('ish-grid', { class: 'ish-grid' })
@@ -268,7 +273,7 @@ export class WorkspaceView {
 
   /** Sync the workspace from current items and busy state. */
   setItems(items: WorkItem[], busy: boolean, readyCount: number): void {
-    setText(this.batchBtn, `批量生成（${readyCount}）`)
+    setText(this.batchLabel, `批量生成（${readyCount}）`)
     this.addBtn.disabled = busy
     this.batchBtn.disabled = busy || !readyCount
     setClass(this.cancelBtn, 'ish-hidden', !busy)
@@ -304,7 +309,7 @@ export class WorkspaceView {
 
   private makeEmpty(): HTMLElement {
     const pick = el('button', { type: 'button', class: 'ish-btn ish-btn--primary',
-      onClick: () => this.host.onAddFiles() }, '选择图片')
+      onClick: () => this.host.onAddFiles() }, icon('lucide:image-plus'), '选择图片')
     return el('div', { class: 'ish-empty' },
       icon('lucide:image'),
       el('h3', { class: 'ish-empty__title' }, '还没有图片'),
@@ -313,9 +318,9 @@ export class WorkspaceView {
       pick)
   }
 
-  private button(label: string, onClick: () => void, variant = '', iconName = ''): HTMLButtonElement {
+  private button(label: string | Node, onClick: () => void, variant = '', iconName = ''): HTMLButtonElement {
     const cls = ['ish-btn', variant && `ish-btn--${variant}`].filter(Boolean).join(' ')
     return el('button', { type: 'button', class: cls, onClick },
-      iconName ? icon(`lucide:${iconName}`) : null, label)
+      iconName ? icon(iconName) : null, label)
   }
 }

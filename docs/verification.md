@@ -236,3 +236,9 @@
 - 用户反馈：喜欢自定义元素标签名带来的「F12 一目了然、整齐、便于 debug」，且注册不麻烦——`ktjs-dom-kit` 的 `DefineIfMissing.kt` 也只是 `if (customElements.get(name) != null) return; customElements.define(name, ref)` 这样一个小方法；`ui-code-style/references/elements.md` 亦约定 `defineIfMissing` 便于重复 import。
 - 实现：`ui/src/shared/tags.ts` 声明 14 个 `<ish-*>` 标签 + `defineIfMissing` / `defineTags`（`createAddon` 入口调用一次）；各业务区块的容器从 `<div class="ish-*">` 换成对应语义标签并保留 class。`ish-*` 是 light-DOM 语义容器，整页仍只在一个 shadow root 装配样式；自定义元素默认 `display: inline`，故 `base.css` 给所有 `ish-*` 标签补 `display: block` 兜底，具体布局由 `.ish-*` 类规则覆盖。
 - 验证：typecheck/build 通过（bundle 137.8KB）；zip 安装 generation 17；F12 树确认 14 标签注册、`<ish-app>` 下按区块分层；`check_native.mjs` 全流程复测通过（真实 GPU 生成、对比两栏 592×592、回放 56 帧、Escape 关闭、历史 1 条），`errors: []`；恢复 compose 授权开关后 generation 17 保留。
+
+## 全方位 iconify + 压缩排版（2026-12-23）
+
+- 用户反馈：既然上了 iconify，就全方位应用（按钮、tab、参数信息图标）；页头简介「被截断」、生成参数两行 + 简介两行太长，参考官方 studio 压成简短一行，说明装不下用信息图标悬浮显示。
+- 实现：`shared/dom.ts` 新增 `infoTip(text)`（`lucide:info` + `.ish-tip__bubble` 悬浮气泡）；主 tab / 详情四 tab / 工具条 / 卡片操作 / 刷新按钮 / 参数标签全部加语义图标；页头简介与「生成参数」标题压成单行，长说明移入 `infoTip`。气泡初版向上展开（`bottom: calc(100% + 8px)`）在页头处被裁剪，改为向下展开（`top: calc(100% + 8px)`）。
+- 验证：typecheck/build 通过（bundle 139.1KB）；zip 安装 generation 19；Playwright `check_native.mjs` 全流程通过——26 个 `<iconify-icon>` 全加载、`6` 个 infoTip、页头简介行高 20px / 生成参数标题行高 23px（均单行）、真实 GPU 生成、详情 1280×824 关闭按钮距右 18px、对比两栏 592×592、源码 10624 chars、回放 120 帧、Escape 关闭、历史 1 条，`errors: []`；`check_icons.mjs` 确认悬浮气泡完整可见无裁剪；恢复 compose 授权开关后 generation 19 保留。

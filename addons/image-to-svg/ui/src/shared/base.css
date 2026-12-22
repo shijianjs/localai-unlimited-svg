@@ -53,8 +53,11 @@ ish-detail, ish-replay {
 .ish-header__supporting {
   margin: 0;
   color: var(--dk-muted, #656d76);
-  font-size: var(--dk-text-15, 15px);
-  max-width: 72ch;
+  font-size: var(--dk-text-13, 13px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* ---- Section / Field ---------------------------------------------------- */
@@ -70,20 +73,15 @@ ish-detail, ish-replay {
 
 .ish-section__head {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
 }
 
 .ish-section__title {
   margin: 0;
-  font-size: var(--dk-text-17, 17px);
+  font-size: var(--dk-text-15, 15px);
   font-weight: var(--dk-weight-semibold, 600);
-}
-
-.ish-section__desc {
-  margin: 0;
-  color: var(--dk-muted, #656d76);
-  font-size: var(--dk-text-12, 12px);
 }
 
 .ish-field {
@@ -224,6 +222,9 @@ ish-detail, ish-replay {
 }
 
 .ish-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 14px;
   border: 0;
   border-radius: 6px;
@@ -233,6 +234,11 @@ ish-detail, ish-replay {
   font-size: var(--dk-text-13, 13px);
   font-weight: var(--dk-weight-semibold, 600);
   cursor: pointer;
+}
+
+.ish-tab iconify-icon {
+  font-size: 1.05em;
+  line-height: 1;
 }
 
 .ish-tab:hover {
@@ -359,31 +365,21 @@ ish-detail, ish-replay {
 }
 
 .ish-tip__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  border: 1px solid var(--dk-muted, #656d76);
   color: var(--dk-muted, #656d76);
-  font-size: 11px;
-  font-weight: 700;
-  font-style: italic;
+  font-size: 14px;
   line-height: 1;
-  user-select: none;
+  transition: color 0.12s ease;
 }
 
 .ish-tip:hover .ish-tip__icon,
 .ish-tip:focus .ish-tip__icon {
-  border-color: var(--dk-accent, #0969da);
   color: var(--dk-accent, #0969da);
 }
 
 .ish-tip__bubble {
   position: absolute;
   left: 0;
-  bottom: calc(100% + 8px);
+  top: calc(100% + 8px);
   z-index: 50;
   width: max-content;
   max-width: 320px;

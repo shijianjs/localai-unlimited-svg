@@ -9,11 +9,11 @@ import type { Attempt, HistoryRecord } from '../types'
 
 type TabId = 'preview' | 'compare' | 'source' | 'replay'
 
-const TABS: Array<{ id: TabId; label: string }> = [
-  { id: 'preview', label: '预览' },
-  { id: 'compare', label: '对比' },
-  { id: 'source', label: '源码' },
-  { id: 'replay', label: '回放' },
+const TABS: Array<{ id: TabId; label: string; ico: string }> = [
+  { id: 'preview', label: '预览', ico: 'lucide:eye' },
+  { id: 'compare', label: '对比', ico: 'lucide:columns-2' },
+  { id: 'source', label: '源码', ico: 'lucide:code' },
+  { id: 'replay', label: '回放', ico: 'lucide:play-circle' },
 ]
 
 function fmtTime(ts: number): string {
@@ -27,6 +27,8 @@ class ReplayPlayer {
   private readonly hostEl: HTMLElement
   private readonly live: LiveSvg
   private readonly playBtn: HTMLButtonElement
+  private readonly playIcon: HTMLElement
+  private readonly playLabel: HTMLElement
   private readonly range: HTMLInputElement
   private readonly frameText: HTMLElement
   private frames: string[] = []
@@ -38,8 +40,10 @@ class ReplayPlayer {
   constructor() {
     this.hostEl = el('div', { class: 'ish-live-host' })
     this.live = new LiveSvg(this.hostEl)
+    this.playIcon = icon('lucide:play')
+    this.playLabel = el('span', {}, '播放')
     this.playBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
-      onClick: () => this.toggle() })
+      onClick: () => this.toggle() }, this.playIcon, this.playLabel)
     this.range = el('input', { type: 'range', min: '0', max: '0', value: '0',
       onInput: () => { this.pause(); this.seek(Number(this.range.value)) } })
     this.frameText = el('span', { class: 'ish-meta' })
@@ -47,7 +51,7 @@ class ReplayPlayer {
       el('div', { class: 'ish-replay-stage' }, this.hostEl),
       el('div', { class: 'ish-replay-bar' },
         el('button', { type: 'button', class: 'ish-btn ish-btn--sm',
-          onClick: () => { this.index = 0; this.play() } }, '重播'),
+          onClick: () => { this.index = 0; this.play() } }, icon('lucide:rotate-ccw'), '重播'),
         this.playBtn, this.range, this.frameText))
   }
 
@@ -98,7 +102,12 @@ class ReplayPlayer {
   private pause(): void {
     this.playing = false
     this.stopTimer()
-    setText(this.playBtn, '播放')
+    this.setPlayState(false)
+  }
+
+  private setPlayState(playing: boolean): void {
+    this.playIcon.setAttribute('icon', playing ? 'lucide:pause' : 'lucide:play')
+    setText(this.playLabel, playing ? '暂停' : '播放')
   }
 
   private seek(index: number): void {
@@ -108,9 +117,9 @@ class ReplayPlayer {
 
   private schedule(): void {
     this.stopTimer()
-    if (!this.playing || this.frames.length < 2) { setText(this.playBtn, '播放'); return }
-    setText(this.playBtn, '暂停')
-    if (this.index >= this.frames.length - 1) { this.playing = false; setText(this.playBtn, '播放'); return }
+    if (!this.playing || this.frames.length < 2) { this.setPlayState(false); return }
+    this.setPlayState(true)
+    if (this.index >= this.frames.length - 1) { this.playing = false; this.setPlayState(false); return }
     const delay = Math.max(90, Math.min(400, Math.round(7000 / (this.frames.length - 1))))
     this.timer = window.setTimeout(() => {
       this.index++
@@ -163,7 +172,7 @@ export class DetailModal {
     const tabs = el('ish-tabs', { class: 'ish-tabs', role: 'tablist', 'aria-label': '详情视图' })
     for (const t of TABS) {
       const btn = el('button', { type: 'button', class: 'ish-tab', role: 'tab',
-        onClick: () => this.setTab(t.id) }, t.label)
+        onClick: () => this.setTab(t.id) }, icon(t.ico), t.label)
       this.tabBtns.set(t.id, btn)
       tabs.append(btn)
     }
@@ -266,8 +275,8 @@ export class DetailModal {
     this.previewImg.src = svgDataUrl(a.svg || '')
     this.previewImg.alt = `T${a.seq}`
     this.paneActions.get('preview')!.replaceChildren(
-      this.action('复制 SVG', () => this.onCopy(a.svg)),
-      this.action('下载 SVG', () => downloadText(svgFilename(this.itemName, a.seq), a.svg)),
+      this.action('复制 SVG', 'lucide:copy', () => this.onCopy(a.svg)),
+      this.action('下载 SVG', 'lucide:download', () => downloadText(svgFilename(this.itemName, a.seq), a.svg)),
     )
   }
 
@@ -284,16 +293,17 @@ export class DetailModal {
     }
     const file = (a as HistoryRecord).file
     this.paneActions.get('compare')!.replaceChildren(
-      this.action('下载 SVG', () => downloadText(svgFilename(this.itemName, a.seq), a.svg)),
-      ...(file ? [this.action('原图下载', () => downloadBlob(originalFilename(this.itemName), file))] : []),
+      this.action('下载 SVG', 'lucide:download', () => downloadText(svgFilename(this.itemName, a.seq), a.svg)),
+      ...(file ? [this.action('原图下载', 'lucide:image-down',
+        () => downloadBlob(originalFilename(this.itemName), file))] : []),
     )
   }
 
   private renderSource(a: Attempt): void {
     setText(this.sourceCode, a.svg || a.content || '(空)')
     this.paneActions.get('source')!.replaceChildren(
-      this.action('复制源码', () => this.onCopy(a.svg || a.content)),
-      this.action('下载源码', () => downloadText(svgFilename(this.itemName, a.seq), a.svg || a.content)),
+      this.action('复制源码', 'lucide:copy', () => this.onCopy(a.svg || a.content)),
+      this.action('下载源码', 'lucide:download', () => downloadText(svgFilename(this.itemName, a.seq), a.svg || a.content)),
     )
   }
 
@@ -301,11 +311,11 @@ export class DetailModal {
     setClass(this.replay.root, 'ish-hidden', !a.svg)
     setClass(this.replayEmpty, 'ish-hidden', Boolean(a.svg))
     this.paneActions.get('replay')!.replaceChildren(
-      this.action('复制 SVG', () => this.onCopy(a.svg)),
+      this.action('复制 SVG', 'lucide:copy', () => this.onCopy(a.svg)),
     )
   }
 
-  private action(label: string, onClick: () => void): HTMLElement {
-    return el('button', { type: 'button', class: 'ish-btn ish-btn--sm', onClick }, label)
+  private action(label: string, ico: string, onClick: () => void): HTMLElement {
+    return el('button', { type: 'button', class: 'ish-btn ish-btn--sm', onClick }, icon(ico), label)
   }
 }

@@ -7,7 +7,7 @@
 // component kit are not used by the page itself.
 
 import 'iconify-icon'
-import { el, setText, setClass } from './shared/dom'
+import { el, icon, infoTip, setText, setClass } from './shared/dom'
 import { defineTags } from './shared/tags'
 import { adopt, allSheets } from './shared/sheet'
 import { SettingsBar } from './settings/settings'
@@ -147,7 +147,8 @@ class App {
       el('ish-header', { class: 'ish-header' },
         el('h1', { class: 'ish-header__title' }, '图片转 SVG'),
         el('p', { class: 'ish-header__supporting' },
-          '上传图片，按 2048×2048 灰底输入调用 Unlimited-SVG，流式预览 SVG 生成过程并支持回放。同一张图可反复生成，也可一次批量跑多张；完成的 SVG 自动归档到「历史」，刷新不丢。')),
+          '上传图片，调用 Unlimited-SVG 生成 SVG，支持流式预览、回放与历史归档。',
+          infoTip('图片在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不外传；同一张图可反复生成，也可一次批量跑多张；生成的 SVG 自动归档到「历史」，刷新不丢。'))),
       this.globalError,
       this.settingsBar.root,
       this.makeTabs(),
@@ -206,10 +207,13 @@ class App {
 
   private makeTabs(): HTMLElement {
     const strip = el('ish-tabs', { class: 'ish-tabs', role: 'tablist', 'aria-label': '工作视图' })
-    const tabs: Array<[MainTab, string]> = [['work', '工作区'], ['history', '历史']]
-    for (const [id, label] of tabs) {
+    const tabs: Array<[MainTab, string, string]> = [
+      ['work', '工作区', 'lucide:images'],
+      ['history', '历史', 'lucide:clock'],
+    ]
+    for (const [id, label, ico] of tabs) {
       const btn = el('button', { type: 'button', class: 'ish-tab', role: 'tab',
-        onClick: () => { this.tab = id; this.render() } }, label)
+        onClick: () => { this.tab = id; this.render() } }, icon(ico), label)
       this.tabBtns.set(id, btn)
       strip.append(btn)
     }

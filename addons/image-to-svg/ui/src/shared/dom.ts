@@ -38,6 +38,14 @@ export function icon(name: string, size?: string): HTMLElement {
   return node
 }
 
+/** Hoverable info hint using an iconify icon; the detailed text lives in the bubble. */
+export function infoTip(text: string): HTMLElement {
+  const ico = icon('lucide:info')
+  ico.classList.add('ish-tip__icon')
+  const bubble = el('span', { class: 'ish-tip__bubble', role: 'tooltip' }, text)
+  return el('span', { class: 'ish-tip', tabIndex: 0, 'aria-label': text }, ico, bubble)
+}
+
 /** Append a child list, skipping null/undefined/false. */
 export function append(parent: Node, children: Child[]): void {
   for (const child of children) {

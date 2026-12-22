@@ -71,19 +71,20 @@ class HistoryCard {
       : '无缩略图')
     if (!record.thumb) this.thumb.classList.add('ish-hthumb-empty')
     this.actions.replaceChildren(
-      this.action('添加到工作区', () => this.host.onAddToWorkspace(record),
+      this.action('添加到工作区', 'lucide:folder-plus', () => this.host.onAddToWorkspace(record),
         Boolean(record.file || record.prepared)),
-      ...(record.svg ? [this.action('下载 SVG', () => this.host.onDownload(record.name, record), true)] : []),
-      this.action('删除', () => this.host.onDelete(record.id), true, 'danger'),
+      ...(record.svg ? [this.action('下载 SVG', 'lucide:download',
+        () => this.host.onDownload(record.name, record), true)] : []),
+      this.action('删除', 'lucide:trash-2', () => this.host.onDelete(record.id), true, 'danger'),
     )
     this.preview.replaceChildren(record.svg
       ? el('img', { src: svgDataUrl(record.svg), alt: `T${record.seq}` })
       : el('code', { class: 'ish-code' }, record.content || '(空响应)'))
   }
 
-  private action(label: string, onClick: () => void, enabled: boolean, variant = ''): HTMLElement {
+  private action(label: string, ico: string, onClick: () => void, enabled: boolean, variant = ''): HTMLElement {
     const cls = ['ish-btn', 'ish-btn--sm', variant && `ish-btn--${variant}`].filter(Boolean).join(' ')
-    const btn = el('button', { type: 'button', class: cls, onClick }, label)
+    const btn = el('button', { type: 'button', class: cls, onClick }, icon(ico), label)
     btn.disabled = !enabled
     return btn
   }
@@ -102,7 +103,7 @@ export class HistoryView {
   constructor(host: HistoryHost) {
     this.host = host
     this.clearBtn = el('button', { type: 'button', class: 'ish-btn',
-      onClick: () => this.host.onClearAll() }, '清空历史')
+      onClick: () => this.host.onClearAll() }, icon('lucide:trash-2'), '清空历史')
     this.hint = el('p', { class: 'ish-muted' })
     this.empty = el('div', { class: 'ish-empty' },
       icon('lucide:clock'),
