@@ -16,7 +16,7 @@
 | --- | --- | --- | --- |
 | 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | CPU/GPU 双镜像均已编译，本地真实推理均通过（GPU 已验证） |
 | 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，模型源已加载，模型可调用 |
-| 工作台 UI | SVG add-on（传图、调参、批量、预览） | add-on UI + `sdk.core.fetch` | 已安装并跑通 UI/预处理；真实后端已接通 |
+| 工作台 UI | SVG add-on（传图、调参、批量、流式预览、回放、历史持久化） | add-on UI + `sdk.core.fetch` | 已安装并跑通；真实后端已接通，刷新不丢历史 |
 
 ## 为什么需要补丁
 
@@ -69,6 +69,13 @@ python scripts/install_addon.py --url http://localhost:6547
 ```
 
 add-on 的设计、请求形态、图像预处理和已验证边界见 `docs/addon.md`。
+
+工作台特性：
+
+- **流式预览**：`/v1/chat/completions` 用 `stream: true`，增量 SVG 采用官方 demo 的 SAX 式构建器逐段绘制（O(新增字节)），不每个 chunk 全量重解析。
+- **生成回放**：从保存的 SVG 文本按标签边界派生帧序列，可播放/暂停/拖动进度查看绘制过程，无需额外存帧。
+- **历史持久化**：原图、预处理结果与所有 T1/T2… 结果存 IndexedDB，刷新页面不丢；可回放、复制、下载、清空。
+- **上传交互**：隐藏原生「选择文件」按钮，工具栏按钮与空状态虚线框都可点选或拖拽图片。
 
 端到端验证（真实图 → 真实 patched 后端 → SVG）：
 

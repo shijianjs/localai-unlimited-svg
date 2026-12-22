@@ -51,13 +51,19 @@ docker build \
 ```
 
 要点：
-- 复用缓存的 `localai-unlimited-svg:builder`（依赖齐全），只从 LocalAI CUDA 镜像 `COPY /usr/local/cuda`，
-  避免国内拉多 GB `nvidia/cuda` 基础镜像和 `apt-get update` 的极慢速度。CUDA 版本需与 LocalAI 镜像一致（12.8）。
+- 复用缓存的 `localai-unlimited-svg:builder`（依赖齐全），只从 LocalAI CUDA 镜像 `COPY /usr/local/cuda`
+  到**构建阶段**，避免国内拉多 GB `nvidia/cuda` 基础镜像和 `apt-get update` 的极慢速度。
+  CUDA 版本需与 LocalAI 镜像一致（12.8）。
 - `build-grpc-server.sh` 用 `GGML_CUDA=ON CUDA_ARCHITECTURES=86 JOBS=4` 驱动编译。
 - 两个国内镜像特有的坑，已由仓库文件解决：
   - LocalAI CUDA 镜像没有 `nvml.h` → `backend/cuda/nvml.h` 提供最小声明桩。
   - 镜像只有 CUDA runtime 没有 driver stub → `-DGGML_CUDA_NO_VMM=ON` 绕开 `libcuda.so` 链接，
     用常规 `cudaMalloc` 分配，仍是完整 GPU 推理。
+- **runtime 只拷 3 个 CUDA 运行库**：早期 runtime 直接 `COPY /usr/local/cuda`，把整棵 CUDA 目录
+  （静态库、nvvm、头文件、cufft/cusparse/cusolver/curand/nvrtc 等）都打进镜像，`gpu` 图一度 9.7GB。
+  `ldd` 显示 `libggml-cuda.so` 实际只依赖 `libcudart.so.12`、`libcublas.so.12`、`libcublasLt.so.12`
+  （合计 ~830MB），现在 runtime 只拷这三个文件并放进 `LD_LIBRARY_PATH=/opt/unlimited-svg`，
+  镜像降到 **2.27GB**（仍含 CPU 版基础层与重复 .so 链），实测 GPU 推理不变。
 - 产物在 `backend/dist-gpu/`（`.gitignore` 已排除）；本地把它挂到 `/opt/unlimited-svg` 即可走 GPU。
 
 本地 demo 的 CUDA 构建脚本在 `S:\workspace\software\unlimited-svg-local\scripts\build_llama.ps1`，

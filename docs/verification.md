@@ -100,3 +100,19 @@
 - 验证：debug 日志显示后端以 `CUDA : ARCHS = 860 | NO_VMM = 1` 初始化，识别到 `NVIDIA GeForce RTX 3080 Ti`，模型有 `CUDA0` offload；`nvidia-smi` 显示后端进程 PID 持有 GPU 上下文，推理时利用率约 31%。
 - 同一张图端到端：HTTP 200，18.1s（CPU 版含加载 68.1s），`prompt_tokens=1061 / completion_tokens=2406`，输出 6773 字符完整 SVG，XML 解析通过。产物 `docs/verification-output/kmp-duckdb-logo-gpu.svg`。CPU/GPU 两份 SVG 元素数不同（97 vs 74）属浮点实现差异，都合法。
 - **注意**：18.1s 含模型从磁盘加载到显存的时间；稳定态纯生成速度需连跑多轮取平均（demo 的 CUDA llama-server 是 543 tok/s）。本地镜像 `localai-unlimited-svg:gpu` 只是试水 GPU 构建，未发布到 GHCR。
+
+## CUDA 镜像瘦身（2026-12-22）
+
+- 用户反馈 `localai-unlimited-svg:gpu` 达 9.7GB，而官方 llamacpp 引擎远没这么大。
+- `docker history` 定位到 runtime stage 的 `COPY --from=cuda /usr/local/cuda /usr/local/cuda` 单层就 5.59GB（压缩后），
+  把整棵 CUDA 目录（静态库、nvvm、头文件、cufft/cusparse/cusolver/curand/nvrtc）全打进去了。
+- `ldd` 分析 `grpc-server.bin` 与 `libggml-cuda.so` 的实际 CUDA 依赖，只有三个运行库：
+  `libcudart.so.12`（712KB）、`libcublas.so.12`（111MB）、`libcublasLt.so.12`（717MB），合计 ~830MB，
+  且递归依赖只有 glibc。
+- 修改 `backend/Dockerfile.gpu`：runtime stage 改为只 `COPY --from=cuda` 这三个 `.so.12`（BuildKit 自动解符号链接），
+  并设 `LD_LIBRARY_PATH=/opt/unlimited-svg`。构建阶段仍可复制完整 `/usr/local/cuda`，不进入最终镜像。
+- 结果：`localai-unlimited-svg:gpu` 从 **9.7GB → 2.27GB**，容器内部实际占用 1.2GB。
+  `ldd` 无 `not found`。
+- 用精简镜像作为独立 gRPC 后端（`usvg-slim-test`）挂到临时 LocalAI 实例做真实 GPU 端到端：
+  HTTP 200，14.6s，`prompt_tokens=1061 / completion_tokens=2411`，输出 7043 字符完整 SVG；
+  后端日志确认 `CUDA : ARCHS = 860 | NO_VMM = 1`、`CUDA0` 13 层 offload、RTX 3080 Ti。GPU 推理完全正常。

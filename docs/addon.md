@@ -9,9 +9,11 @@ addons/svg-workbench/
   manifest.json                 add-on 清单（UI page: workbench）
   main.go                       LocalAI 官方 idle 运行时
   Dockerfile                    构建 linux/amd64 可执行文件
-  ui/src/index.jsx              页面：上传、调参、反复试验、批量、预览/下载
+  ui/src/index.jsx              页面：上传、调参、反复试验、批量、流式预览、回放、历史/预览/下载
   ui/src/prepare-image.js       与 PIL 逐像素一致的 2048² 灰底预处理
   ui/src/svg.js                 SVG 提取、data URL、复制、下载
+  ui/src/history.js             IndexedDB 历史持久化（原图 + 预处理结果 + 全部 T1/T2…）
+  ui/src/replay.js              LiveSvg 增量渲染器 + 回放帧前缀派生
   ui/src/style.css              只用 --dk-* 主题变量
 ```
 
@@ -44,14 +46,29 @@ LocalAI 的 add-on 契约要求每个 add-on 都有可执行文件，即使它�
   "top_p": 0.95,
   "top_k": 64,
   "max_tokens": 16384,
-  "stream": false
+  "stream": true,
+  "stream_options": { "include_usage": true }
 }
 ```
 
 - `model` 从 `GET /v1/models` 里筛 `unlimited-svg-*`，没有模型源时回退 `unlimited-svg-q5_k_m`。
 - 图片先在浏览器里按 2048×2048 灰底 pad，再转 PNG data URL；不把原图传到别处。
-- 返回文本用 `/<svg\b[\s\S]*?<\/svg>/i` 提取，端上拼 `data:image/svg+xml;charset=utf-8,...` 预览。
-- 同一张图的多次结果按 `T1`、`T2`… 保存在内存里，直到手动清空；批量生成按图片顺序串行执行，可取消。
+- 用 `stream: true` 读 SSE `delta.content`，累积文本用 `/<svg\b[\s\S]*?<\/svg>/i` 提取完整 SVG；
+  最终 chunk 的 `usage` 被记录到结果卡片，端上拼 `data:image/svg+xml;charset=utf-8,...` 预览。
+- 同一张图的多次结果按 `T1`、`T2`… 递增保存；批量生成按图片顺序串行执行，可取消。
+
+### 流式预览、回放与历史
+
+- **增量渲染**：`replay.js` 的 `LiveSvg` 移植自官方 demo 的 SAX 式构建器，只消费新到达的完整标签，
+  维护元素栈，每 chunk 成本 O(新增字节)，避免大 SVG 每个 token 全量重解析卡住页面。流式期间
+  在结果卡上方显示 `streaming…` 实时绘制预览和源码。
+- **回放**：从保存的完整 SVG 文本按标签边界派生最多 120 个递增前缀（`replayPrefixes`），
+  用 `LiveSvg` 逐帧喂入重现绘制过程，支持播放/暂停/重播/拖动进度/显示源码，不额外存帧。
+- **历史持久化**：`history.js` 把原图 File、预处理结果和所有 attempt 存 IndexedDB
+  （`unlimited-svg-workbench-history`），刷新页面自动恢复，可继续「再生成一次」、回放、复制、下载。
+  设置项仍存 localStorage。IndexedDB 不可用时退化为纯内存，不影响使用。
+- **上传交互**：隐藏原生 `<input type="file">` 的「选择文件」按钮，工具栏「添加图片」和空状态虚线框
+  都触发同一个隐藏 input，并保留整页拖拽。
 
 ## 图像预处理为什么不用 canvas drawImage
 
@@ -108,6 +125,6 @@ mainPage: /app/addons/svg-workbench/workbench
 ## 已验证的边界
 
 - `manifest.json`、`zip-manifest.json`、可执行文件权限、UI 资产路径都被 LocalAI 接受。
-- 页面能正常渲染，无 console/page error；上传图片后预处理完成，卡片显示 `输入 2048×1463（原图 1400×1000）`。
+- 页面能正常渲染，无 console/page error；上传图片后预处理完成，卡片显示 `输入 2048×2048（原图 256×256）`。
 - 用路由拦截模拟 `/v1/chat/completions` 返回一个 SVG，页面能正确显示 `T1` 结果、耗时、token 数和预览；请求体里的模型、采样参数、` SVG:` 文本和 PNG data URL 都符合预期。
-- 真实推理仍需 patched gRPC 后端和模型文件就位；这是下一步端到端验证的内容。
+- 真实后端端到端（Playwright 驱动浏览器）：上传 `kmp-duckdb-logo.png` → 流式期间出现 `streaming…` 卡片并逐段绘制出 SVG（中途已 56 个元素）→ 6.5s 完成 2411 tok，出现完整 SVG 预览和 `回放/复制/下载/放大` 按钮 → 回放弹窗显示 `帧 7 / 104` 进度条与绘制过程 → 刷新页面后历史仍在（1 个结果），无 console/page error。

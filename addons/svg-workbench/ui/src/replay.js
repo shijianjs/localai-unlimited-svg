@@ -1,0 +1,147 @@
+// Incremental SVG rendering + replay frame derivation.
+//
+// Streaming SVG cannot be re-parsed from scratch on every token: at 30000
+// tokens the growing source is hundreds of KB and a full parse per chunk is
+// O(total) each time. Instead LiveSvg maintains a live element stack and only
+// consumes complete tags from newly arrived bytes — O(new bytes) per chunk,
+// adapted from the official unlimited-svg demo's SAX-style builder.
+//
+// Replay reuses the same builder: derive a sequence of growing prefixes of the
+// final SVG (cut on tag boundaries) and feed them to a fresh LiveSvg on a timer,
+// reproducing the drawing process without storing a single extra frame.
+
+const SVG_NS = 'http://www.w3.org/2000/svg'
+const TAG_SRC = '<(\\/)?([a-zA-Z][\\w:-]*)((?:"[^"]*"|\'[^\']*\'|[^"\'>])*)>'
+const ATTR_SRC = '([:\\w.-]+)\\s*=\\s*("([^"]*)"|\'([^\']*)\'|[^\\s"\'=<>`]+)'
+
+function decodeEntities(s) {
+  if (s.indexOf('&') === -1) return s
+  const el = document.createElement('div')
+  el.innerHTML = s
+  return el.textContent
+}
+
+function setAttrs(el, attrs) {
+  const re = new RegExp(ATTR_SRC, 'g')
+  let m
+  while ((m = re.exec(attrs)) !== null) {
+    const name = m[1]
+    const value = decodeEntities(
+      m[3] !== undefined ? m[3] : (m[4] !== undefined ? m[4] : m[5])
+    )
+    try {
+      el.setAttribute(name, value)
+    } catch (_e) {
+      // Invalid attribute name in a still-partial tag — skip.
+    }
+  }
+}
+
+export class LiveSvg {
+  constructor(host) {
+    this.host = host
+    this.reset()
+  }
+
+  reset() {
+    this.cut = -1
+    this.svg = null
+    this.parent = null
+    this.stack = []
+    this.complete = false
+    if (this.host) this.host.replaceChildren()
+  }
+
+  ensureRoot(raw) {
+    const start = raw.indexOf('<svg')
+    if (start === -1) return false
+    const gt = raw.indexOf('>', start)
+    if (gt === -1) return false
+    const rootSrc = raw.slice(start, gt + 1)
+    const holder = document.createElement('div')
+    holder.innerHTML = rootSrc + '</svg>'
+    const root = holder.firstElementChild
+    if (!root || root.tagName.toLowerCase() !== 'svg') return false
+    root.setAttribute('width', '100%')
+    root.setAttribute('height', '100%')
+    root.setAttribute('preserveAspectRatio', root.getAttribute('preserveAspectRatio') || 'xMidYMid meet')
+    this.host.replaceChildren(root)
+    this.svg = root
+    this.parent = root
+    this.stack = []
+    this.cut = gt + 1
+    return true
+  }
+
+  // Feed all text received so far (not just the delta). Returns true once the
+  // closing </svg> has been consumed.
+  feed(raw) {
+    if (typeof raw !== 'string' || !raw) return false
+    if (this.complete) return true
+    if (raw.indexOf('<svg') === -1) return false
+    if (this.cut === -1 && !this.ensureRoot(raw)) return false
+
+    const lastGt = raw.lastIndexOf('>')
+    if (lastGt < this.cut) return false
+    const delta = raw.slice(this.cut, lastGt + 1)
+    const re = new RegExp(TAG_SRC, 'g')
+    let m
+    let textFrom = 0
+    let consumed = 0
+    while ((m = re.exec(delta)) !== null) {
+      const isClose = !!m[1]
+      const name = m[2]
+      const attrs = m[3] || ''
+      const between = delta.slice(textFrom, m.index)
+      if (between.trim()) {
+        this.parent.appendChild(document.createTextNode(decodeEntities(between)))
+      }
+      textFrom = re.lastIndex
+      if (!isClose) {
+        const el = document.createElementNS(SVG_NS, name)
+        setAttrs(el, attrs)
+        this.parent.appendChild(el)
+        if (!/\/\s*$/.test(attrs)) {
+          this.stack.push(this.parent)
+          this.parent = el
+        }
+      } else {
+        if (this.stack.length) this.parent = this.stack.pop()
+      }
+      consumed = re.lastIndex
+      if (name.toLowerCase() === 'svg' && isClose) {
+        this.complete = true
+        break
+      }
+    }
+    this.cut += consumed
+    return this.complete
+  }
+}
+
+// Derive evenly spaced growing prefixes of a complete SVG, cut at tag
+// boundaries so every prefix can be fed to LiveSvg without half-written tags.
+export function replayPrefixes(svg, maxFrames = 120) {
+  if (typeof svg !== 'string' || !svg) return []
+  const start = svg.indexOf('<svg')
+  if (start === -1) return []
+  const body = svg.slice(start)
+  const cuts = [0]
+  const re = new RegExp(TAG_SRC, 'g')
+  let m
+  while ((m = re.exec(body)) !== null) {
+    cuts.push(re.lastIndex)
+    if (m[1] && m[2].toLowerCase() === 'svg') break
+  }
+  if (cuts[cuts.length - 1] !== body.length) cuts.push(body.length)
+  const count = cuts.length
+  if (count <= maxFrames) return cuts.map((c) => body.slice(0, c))
+  const out = []
+  for (let i = 0; i < maxFrames; i++) {
+    const idx = Math.round((i * (count - 1)) / (maxFrames - 1))
+    const prefix = body.slice(0, cuts[idx])
+    if (!out.length || prefix !== out[out.length - 1]) out.push(prefix)
+  }
+  if (out[out.length - 1] !== body) out.push(body)
+  return out
+}

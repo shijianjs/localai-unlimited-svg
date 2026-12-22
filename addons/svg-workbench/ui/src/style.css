@@ -142,21 +142,31 @@
   margin-bottom: 16px;
 }
 
+/* The native file input is hidden: its OS "选择文件" button clashes with the
+   workbench theme. Both the toolbar button and the empty dropzone trigger it. */
+.svgwb-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .svgwb-upload {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   border: 1px dashed var(--dk-accent, #0969da);
   color: var(--dk-accent, #0969da);
   border-radius: var(--dk-radius-1, 6px);
-  padding: 6px 10px;
+  padding: 6px 14px;
   cursor: pointer;
   background: var(--dk-accent-wash, rgba(9, 105, 218, 0.06));
 }
 
-.svgwb-upload input[type="file"] {
-  max-width: 190px;
-  font-size: var(--dk-text-12, 12px);
+.svgwb-upload:hover:not(:disabled) {
+  background: var(--dk-accent-wash, rgba(9, 105, 218, 0.12));
 }
 
 .svgwb-toolbar-note {
@@ -183,11 +193,24 @@
 }
 
 .svgwb-empty {
+  display: block;
+  width: 100%;
   border: 1px dashed var(--dk-edge, #d0d7de);
   border-radius: var(--dk-radius-2, 10px);
   padding: 48px 24px;
   text-align: center;
   color: var(--dk-muted, #656d76);
+  background: var(--dk-card, #ffffff);
+}
+
+.svgwb-empty-clickable {
+  cursor: pointer;
+  white-space: normal;
+}
+
+.svgwb-empty-clickable:hover:not(:disabled) {
+  border-color: var(--dk-accent, #0969da);
+  background: var(--dk-accent-wash, rgba(9, 105, 218, 0.04));
 }
 
 .svgwb-empty > div {
@@ -198,7 +221,10 @@
 
 .svgwb-empty p {
   margin: 0 auto;
+  width: 100%;
   max-width: 560px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
 }
 
 .svgwb-grid {
@@ -375,6 +401,100 @@
   max-width: 100%;
   max-height: 78vh;
   object-fit: contain;
+}
+
+.svgwb-live {
+  border-color: var(--dk-accent, #0969da);
+}
+
+.svgwb-live-chip {
+  color: var(--dk-accent, #0969da);
+  background: var(--dk-accent-wash, rgba(9, 105, 218, 0.08));
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: var(--dk-text-12, 12px);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.svgwb-live-host {
+  width: 100%;
+  height: 240px;
+  background: #ffffff;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 6px);
+  overflow: hidden;
+}
+
+.svgwb-live-host > div,
+.svgwb-live-host svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.svgwb-live-caption {
+  color: var(--dk-muted, #656d76);
+  font-size: var(--dk-text-12, 12px);
+  margin: 6px 0;
+}
+
+.svgwb-live-source {
+  max-height: 120px;
+}
+
+.svgwb-replay-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 16px;
+  gap: 12px;
+}
+
+.svgwb-replay-stage {
+  flex: 1;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 6px);
+  overflow: hidden;
+}
+
+.svgwb-replay-stage .svgwb-live-host {
+  height: 100%;
+  min-height: 300px;
+  border: 0;
+  border-radius: 0;
+}
+
+.svgwb-replay-source {
+  margin: 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px;
+  background: var(--dk-inset, #f6f8fa);
+  border-radius: var(--dk-radius-1, 6px);
+  font-family: var(--dk-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.svgwb-replay-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--dk-edge, #d0d7de);
+}
+
+.svgwb-replay-bar input[type="range"] {
+  flex: 1;
 }
 
 @media (max-width: 720px) {
