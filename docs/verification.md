@@ -188,3 +188,23 @@
 - 最终 E2E（`verify_e2e.py`）：**HTTP 200 in 53.9s，57569 chars SVG**，GPU 显存 9066 MiB（RTX 3080 Ti CUDA 推理），
   `/backends/available` 主 URI `oci://ghcr.nju.edu.cn/...` + mirror `oci://ghcr.io/...`。
   纯「已安装」后端路径端到端打通，无需任何本地编译或外部挂载。
+
+## 全面改用宿主官方组件库 sdk.ui（2026-12-22）
+
+- 动机：用户要求插件 UI 全方位改用官方提供的 `sdk.ui` 组件库、不再自拼控件与样式。
+- 该组件库不是 npm 包，而是宿主前端 `core/http/react-ui` 经 `sdk.ui` 运行时注入（SDK 2，见
+  `hostComponents.jsx` / `hostServices.js` / `docs/content/addons/contract-reference/manifest.md`）。
+- 迁移：`sdk.d.ts` 补全 `HostUI` 组件类型；`index.tsx` 全部标准控件改为
+  `PageHeader / Button / Section / Field / Select / TextInput / Callout / StatusChip /
+  EmptyState / TabSwitch / Modal / Code / Actions / Text`；`style.css` 从 823 行缩到 ~480 行，
+  只留布局与 SVG 预览/回放/对比/参数提示专用样式。
+- **portal 作用域坑**：`sdk.ui.Modal` 用 `createPortal` 渲染到 `document.body`，脱离带
+  `data-addon="image-to-svg"` 的容器；宿主把 add-on CSS 作用域化为
+  `:where([data-addon="image-to-svg"]) ...`，导致详情弹窗的 `.svgwb-compare` grid 与图片约束
+  全部失效（`cols: none`、图片按 2048px 原尺寸堆叠、溢出）。修复：Modal 内容外层包
+  `<div data-addon="image-to-svg">`（该属性仅作 CSS 作用域标记，无 JS 副作用）。
+- 验证：`npm run typecheck` 与 `npm run build` 通过；产物确认 `sdk.ui` 解构 + 14 类组件调用，无
+  `import React` / `require()`；zip 安装 generation 10；Playwright `check_v5.mjs` 全流程通过（
+  真实 GPU 后端生成 SVG、官方组件 class 全部命中、参数 tooltip、详情四 tab 各自按钮、
+  对比两栏 `327px 327px` 图片 305×305、源码 `ao-kit-code`、回放舞台 670×520、Escape 关闭弹窗），
+  `errors: []`；恢复 compose 认证开关后页面仍正常（generation 10 保留）。

@@ -1,7 +1,12 @@
-/* The host already renders add-on pages inside `.page ao-page` (transparent
-   background, page gutter, width cap). We only supply content styles here —
-   no white card, no second max-width, no re-centering — so this page lines up
-   with Studio and fills the available width. */
+/* All standard controls — buttons, selects, inputs, tabs, callouts, status
+   chips, empty states, dialogs, code blocks, action rows and the page header —
+   come from the host's sdk.ui component kit and its shell.css. This stylesheet
+   only carries page layout and the SVG-specific pieces (preview, live drawing
+   host, replay stage, compare panes, and the parameter hover tooltip).
+
+   The host renders add-on pages inside `.page ao-page` (transparent background,
+   page gutter, width cap), so there is no white card or second max-width here. */
+
 .svgwb {
   color: var(--dk-text, #1f2328);
   font-family: var(--dk-font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
@@ -17,148 +22,21 @@
   box-sizing: border-box;
 }
 
-.svgwb button,
-.svgwb select,
-.svgwb input {
-  font: inherit;
-}
-
-.svgwb button {
-  border: 1px solid var(--dk-edge, #d0d7de);
-  background: var(--dk-card, #ffffff);
-  color: var(--dk-text, #1f2328);
-  border-radius: var(--dk-radius-1, 6px);
-  padding: 6px 10px;
-  cursor: pointer;
+/* The native file input is hidden: its OS "选择文件" button clashes with the
+   host theme. Both the toolbar button and the empty dropzone trigger it. */
+.svgwb-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+  border: 0;
 }
 
-.svgwb button:hover:not(:disabled) {
-  background: var(--dk-hover, #f3f4f6);
-}
-
-.svgwb button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.svgwb button.svgwb-primary {
-  background: var(--dk-accent, #0969da);
-  border-color: var(--dk-accent, #0969da);
-  color: var(--dk-on-accent, #ffffff);
-}
-
-.svgwb button.svgwb-primary:hover:not(:disabled) {
-  filter: brightness(1.05);
-  background: var(--dk-accent, #0969da);
-}
-
-.svgwb-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--dk-space-6, 24px);
-  flex-wrap: wrap;
-}
-
-.svgwb-head h1 {
-  margin: 0;
-}
-
-/* The host's `.ao-page .page-header` zeroes its bottom margin, and
-   `.page-header__supporting` has margin 0. Give the title/description some
-   breathing room both between them and before the settings block. */
-.svgwb-head h1 + p {
-  margin: 10px 0 0;
-  color: var(--dk-muted, #656d76);
-  max-width: 64ch;
-}
-
-.svgwb-head-actions {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--dk-space-2, 8px);
-  flex-shrink: 0;
-}
-
-.svgwb-head-actions label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--dk-text-13, 13px);
-  color: var(--dk-muted, #656d76);
-}
-
-.svgwb select,
-.svgwb input[type="number"] {
-  border: 1px solid var(--dk-edge, #d0d7de);
-  background: var(--dk-card, #ffffff);
-  color: var(--dk-text, #1f2328);
-  border-radius: var(--dk-radius-1, 6px);
-  padding: 6px 8px;
-  min-height: 34px;
-}
-
-.svgwb select {
-  max-width: 280px;
-}
-
-.svgwb-settings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 16px;
-  padding: 12px 14px;
-  border: 1px solid var(--dk-edge, #d0d7de);
-  border-radius: var(--dk-radius-2, 10px);
-  background: var(--dk-inset, #f6f8fa);
-  margin-top: 18px;
-  margin-bottom: 12px;
-}
-
-.svgwb-settings label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--dk-text-13, 13px);
-  color: var(--dk-muted, #656d76);
-}
-
-.svgwb-param-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.svgwb-settings input[type="number"] {
-  width: 116px;
-}
-
-/* Cap the model select so a long list of ids cannot stretch the whole row. */
-.svgwb-model-field {
-  flex: 0 1 320px;
-  max-width: 100%;
-}
-
-.svgwb-model-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.svgwb-model-row select {
-  flex: 1 1 auto;
-  width: 240px;
-  max-width: 240px;
-  min-width: 0;
-}
-
-.svgwb-model-row button {
-  padding: 6px 10px;
-}
-
-/* Hover/focus tooltip for parameter hints. */
+/* Hover/focus tooltip for parameter hints (the host kit has no tooltip). */
 .svgwb-info {
   position: relative;
   display: inline-flex;
@@ -219,145 +97,60 @@
   visibility: visible;
 }
 
-/* Workspace / History tabs. */
-.svgwb-tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--dk-edge, #d0d7de);
-  margin-bottom: 14px;
-}
-
-.svgwb-tab {
-  border: 0 !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: var(--dk-muted, #656d76);
-  padding: 8px 14px !important;
-  font-weight: 600;
-}
-
-.svgwb-tab:hover:not(:disabled) {
-  background: var(--dk-hover, #f3f4f6) !important;
-  color: var(--dk-text, #1f2328);
-}
-
-.svgwb-tab-active {
-  border-bottom-color: var(--dk-accent, #0969da) !important;
-  color: var(--dk-accent, #0969da) !important;
-}
-
-.svgwb-tab-active:hover:not(:disabled) {
-  color: var(--dk-accent, #0969da) !important;
-}
-
-.svgwb-toolbar {
+/* Settings row: model + sampling parameters on one wrapping line. */
+.svgwb-settings {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.svgwb-param-label {
+  display: inline-flex;
   align-items: center;
+  gap: 5px;
+}
+
+.svgwb-settings .ao-kit-input[type="number"] {
+  width: 116px;
+}
+
+/* Cap the model select so a long list of ids cannot stretch the whole row. */
+.svgwb-settings .ao-kit-field:first-child {
+  flex: 0 1 320px;
+  max-width: 100%;
+}
+
+.svgwb-model-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.svgwb-model-row .ao-kit-select {
+  flex: 1 1 auto;
+  width: 240px;
+  max-width: 240px;
+  min-width: 0;
+}
+
+/* Toolbar: action row plus a muted hint line. */
+.svgwb-toolbar {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  margin-bottom: 16px;
+  margin: 14px 0 16px;
 }
 
-/* The native file input is hidden: its OS "选择文件" button clashes with the
-   workbench theme. Both the toolbar button and the empty dropzone trigger it. */
-.svgwb-file-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.svgwb-upload {
-  border: 1px dashed var(--dk-accent, #0969da);
-  color: var(--dk-accent, #0969da);
-  border-radius: var(--dk-radius-1, 6px);
-  padding: 6px 14px;
-  cursor: pointer;
-  background: var(--dk-accent-wash, rgba(9, 105, 218, 0.06));
-}
-
-.svgwb-upload:hover:not(:disabled) {
-  background: var(--dk-accent-wash, rgba(9, 105, 218, 0.12));
-}
-
-.svgwb-toolbar-note {
-  color: var(--dk-muted, #656d76);
-  font-size: var(--dk-text-12, 12px);
-}
-
-.svgwb-error,
-.svgwb-inline-error {
-  color: var(--dk-error-text, #b42318);
-  background: var(--dk-error-wash, #fef3f2);
-  border: 1px solid var(--dk-error-text, #b42318);
-  border-radius: var(--dk-radius-1, 6px);
-  padding: 8px 10px;
-  margin-bottom: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.svgwb-inline-error {
-  padding: 4px 6px;
-  margin: 6px 0 0;
-  font-size: var(--dk-text-12, 12px);
-}
-
-.svgwb-empty {
-  display: block;
-  width: 100%;
-  border: 1px dashed var(--dk-edge, #d0d7de);
-  border-radius: var(--dk-radius-2, 10px);
-  padding: 48px 24px;
-  text-align: center;
-  color: var(--dk-muted, #656d76);
-  background: var(--dk-card, #ffffff);
-}
-
-.svgwb-empty-clickable {
-  cursor: pointer;
-}
-
-.svgwb button.svgwb-empty,
-.svgwb button.svgwb-empty-clickable {
-  white-space: normal;
-  text-align: center;
-}
-
-.svgwb-empty-clickable:hover:not(:disabled) {
-  border-color: var(--dk-accent, #0969da);
-  background: var(--dk-accent-wash, rgba(9, 105, 218, 0.04));
-}
-
-.svgwb-empty > div {
-  font-size: 18px;
-  color: var(--dk-text, #1f2328);
-  margin-bottom: 6px;
-}
-
-.svgwb-empty p {
-  margin: 0 auto;
-  width: 100%;
-  max-width: 560px;
-  box-sizing: border-box;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
+/* Grid of workspace / history cards. Stable track sizing prevents width
+   jitter while streaming content grows. */
 .svgwb-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
-  /* Stable track sizing prevents width jitter while streaming content grows. */
-  grid-auto-columns: minmax(0, 1fr);
 }
 
 .svgwb-card,
@@ -388,6 +181,9 @@
 .svgwb-card-info {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .svgwb-name {
@@ -404,35 +200,32 @@
   overflow-wrap: anywhere;
 }
 
-.svgwb-card-actions,
-.svgwb-attempt-actions {
+.svgwb-attempt-head {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+}
+
+.svgwb-seq {
+  font-weight: 700;
+  font-size: var(--dk-text-13, 13px);
+  color: var(--dk-accent, #0969da);
+  flex-shrink: 0;
 }
 
 .svgwb-attempt-actions {
-  margin-top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
   flex-shrink: 0;
 }
 
-.svgwb-attempt-actions button {
-  padding: 3px 8px;
-  font-size: var(--dk-text-12, 12px);
-}
-
-.svgwb-attempt-actions button.svgwb-danger {
-  color: var(--dk-error-text, #b42318);
-}
-
 /* History tab card. */
 .svgwb-hcard {
-  border: 1px solid var(--dk-edge, #d0d7de);
-  border-radius: var(--dk-radius-2, 10px);
-  background: var(--dk-card, #ffffff);
-  overflow: hidden;
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -483,24 +276,13 @@
   border-radius: var(--dk-radius-1, 6px);
   background: var(--dk-card, #ffffff);
   padding: 8px;
-}
-
-.svgwb-attempt-head {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  min-width: 0;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.svgwb-seq {
-  font-weight: 700;
-  font-size: var(--dk-text-13, 13px);
-  color: var(--dk-accent, #0969da);
-  flex-shrink: 0;
-}
-
+/* The click-to-detail SVG preview. Uses a plain button for its zoom-in
+   affordance but carries no host-chrome look of its own. */
 .svgwb-preview {
   display: block;
   width: 100%;
@@ -518,121 +300,92 @@
   object-fit: contain;
 }
 
-.svgwb-raw {
-  margin: 0;
-  padding: 8px;
-  max-height: 260px;
-  max-width: 100%;
-  min-width: 0;
-  overflow: auto;
-  background: var(--dk-inset, #f6f8fa);
+/* Live streaming card. The growing SVG is rendered straight into this DOM host
+   by LiveSvg (O(new bytes) per chunk), so frequent re-renders are unnecessary. */
+.svgwb-live {
+  border-color: var(--dk-accent, #0969da);
+}
+
+.svgwb-live-host {
+  width: 100%;
+  height: 240px;
+  background: #ffffff;
+  border: 1px solid var(--dk-edge, #d0d7de);
   border-radius: var(--dk-radius-1, 6px);
-  font-family: var(--dk-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow: hidden;
 }
 
-.svgwb-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  background: rgba(0, 0, 0, 0.62);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
+.svgwb-live-host > div,
+.svgwb-live-host svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.svgwb-modal-box {
-  width: min(1200px, 96vw);
-  max-height: 94vh;
+/* An inline <svg> with a viewBox scales to contain inside its box via
+   preserveAspectRatio (set by LiveSvg). Keep the box itself bounded so a
+   wide/tall viewBox never overflows and gets clipped. */
+.svgwb-live-host svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* ---- Detail dialog -------------------------------------------------------
+   sdk.ui.Modal portals into document.body, so these rules are scoped to
+   `.svgwb-detail` rather than `.svgwb` (which is not an ancestor here). */
+
+.svgwb-detail {
   display: flex;
   flex-direction: column;
-  background: var(--dk-card, #ffffff);
+  gap: 10px;
   color: var(--dk-text, #1f2328);
-  border-radius: var(--dk-radius-2, 10px);
-  overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 }
 
-.svgwb-modal-head {
+.svgwb-detail-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--dk-edge, #d0d7de);
 }
 
-/* Detail modal tab strip (preview / compare / source / replay). */
-.svgwb-detail-tabs {
+.svgwb-detail-info {
   display: flex;
-  gap: 4px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--dk-edge, #d0d7de);
-}
-
-.svgwb-detail-tab {
-  border: 0 !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 0 !important;
-  background: transparent !important;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 8px 12px;
+  border-radius: var(--dk-radius-1, 6px);
+  background: var(--dk-inset, #f6f8fa);
   color: var(--dk-muted, #656d76);
-  padding: 9px 14px !important;
-  font-weight: 600;
+  font-size: var(--dk-text-12, 12px);
 }
 
-.svgwb-detail-tab:hover:not(:disabled) {
-  background: var(--dk-hover, #f3f4f6) !important;
+.svgwb-detail-info b {
   color: var(--dk-text, #1f2328);
-}
-
-.svgwb-detail-tab-active {
-  border-bottom-color: var(--dk-accent, #0969da) !important;
-  color: var(--dk-accent, #0969da) !important;
-}
-
-.svgwb-detail-tab-active:hover:not(:disabled) {
-  color: var(--dk-accent, #0969da) !important;
+  font-weight: 600;
+  margin-right: 2px;
 }
 
 .svgwb-modal-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 0;
-  background: #ffffff;
   display: flex;
   flex-direction: column;
+  gap: 10px;
 }
 
 .svgwb-tab-pane {
-  flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 16px;
-  overflow: auto;
+  min-height: 0;
 }
 
 .svgwb-tab-pane > img {
   display: block;
   max-width: 100%;
-  max-height: 68vh;
+  max-height: 62vh;
   object-fit: contain;
 }
 
-/* Action buttons belong to each tab pane, not the modal header. */
-.svgwb-tab-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-/* Side-by-side original / generated SVG comparison in the detail modal. */
+/* Side-by-side original / generated SVG comparison in the detail dialog. */
 .svgwb-compare {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -662,90 +415,17 @@
 .svgwb-compare-pane img {
   display: block;
   width: 100%;
-  max-height: 68vh;
+  max-height: 62vh;
   object-fit: contain;
   background: #ffffff;
   border-radius: var(--dk-radius-1, 6px);
 }
 
-.svgwb-detail-source {
-  margin: 0;
+/* Give the source Code block room to breathe in the source tab. */
+.svgwb-tab-pane > .ao-kit-code {
   align-self: stretch;
   width: 100%;
-  max-height: 72vh;
-  overflow: auto;
-  padding: 10px 12px;
-  background: var(--dk-inset, #f6f8fa);
-  border-radius: var(--dk-radius-1, 6px);
-  font-family: var(--dk-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.svgwb-detail-info {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--dk-edge, #d0d7de);
-  background: var(--dk-inset, #f6f8fa);
-  color: var(--dk-muted, #656d76);
-  font-size: var(--dk-text-12, 12px);
-}
-
-.svgwb-detail-info b {
-  color: var(--dk-text, #1f2328);
-  font-weight: 600;
-  margin-right: 2px;
-}
-
-.svgwb-live {
-  border-color: var(--dk-accent, #0969da);
-}
-
-.svgwb-live-chip {
-  color: var(--dk-accent, #0969da);
-  background: var(--dk-accent-wash, rgba(9, 105, 218, 0.08));
-  border-radius: 999px;
-  padding: 1px 8px;
-  font-size: var(--dk-text-12, 12px);
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.svgwb-live-host {
-  width: 100%;
-  height: 240px;
-  background: #ffffff;
-  border: 1px solid var(--dk-edge, #d0d7de);
-  border-radius: var(--dk-radius-1, 6px);
-  overflow: hidden;
-}
-
-.svgwb-live-host > div,
-.svgwb-live-host svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* An inline <svg> with a viewBox scales to contain inside its box via
-   preserveAspectRatio (set by LiveSvg). Keep the box itself bounded so a
-   wide/tall viewBox never overflows and gets clipped. */
-.svgwb-live-host svg {
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.svgwb-live-caption {
-  color: var(--dk-muted, #656d76);
-  font-size: var(--dk-text-12, 12px);
-  margin: 6px 0;
-}
-
-.svgwb-live-source {
-  max-height: 120px;
+  max-height: 68vh;
 }
 
 .svgwb-replay-body {
@@ -779,19 +459,6 @@
   border-radius: 0;
 }
 
-.svgwb-replay-source {
-  margin: 0;
-  max-height: 180px;
-  overflow: auto;
-  padding: 8px;
-  background: var(--dk-inset, #f6f8fa);
-  border-radius: var(--dk-radius-1, 6px);
-  font-family: var(--dk-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .svgwb-replay-bar {
   display: flex;
   align-items: center;
@@ -812,12 +479,11 @@
     padding: 12px;
   }
 
-  .svgwb-head {
-    flex-direction: column;
-    gap: 12px;
+  .svgwb-grid {
+    grid-template-columns: 1fr;
   }
 
-  .svgwb-grid {
+  .svgwb-compare {
     grid-template-columns: 1fr;
   }
 }

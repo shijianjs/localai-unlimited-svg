@@ -19,7 +19,8 @@ const DEFAULT_SETTINGS: Settings = {
   max_tokens: 16384,
 }
 
-// Short, hoverable hints shown next to each sampling parameter.
+// Short, hoverable hints shown next to each sampling parameter. The host kit
+// has no tooltip primitive, so this small inline widget stays private.
 const PARAM_TIPS: Record<string, string> = {
   temperature: '采样温度。官方 recipe 用 0（贪心解码，最稳定），调高会得到不同的试验结果；top_p / top_k 在 temperature=0 时基本不起作用。',
   top_p: '核采样阈值（0–1）。temperature=0 时不起作用。',
@@ -28,6 +29,7 @@ const PARAM_TIPS: Record<string, string> = {
 }
 
 type DetailTab = 'preview' | 'compare' | 'source' | 'replay'
+type MainTab = 'work' | 'history'
 
 function uid(): string {
   const c = globalThis.crypto
@@ -82,6 +84,13 @@ export function createAddon(sdk: AddonSdk): Addon {
   const h = sdk.React.createElement
   const { useState, useEffect, useRef, useMemo } = sdk.React
   const Fragment = sdk.React.Fragment
+  // The host's own component kit (SDK 2). Every standard control, dialog, tab
+  // strip, callout and empty state comes from here so this page shares the
+  // shell's look, themes, focus handling and responsive layout.
+  const {
+    Button, PageHeader, Section, Field, Select, TextInput,
+    Callout, StatusChip, EmptyState, TabSwitch, Modal, Code, Actions, Text,
+  } = sdk.ui
   const notify = sdk.notify || { info() {}, success() {}, warning() {}, error() {} }
 
   function InfoTip({ text }: { text: string }) {
@@ -94,23 +103,25 @@ export function createAddon(sdk: AddonSdk): Addon {
   }
 
   function ParamField(props: {
-    name: string; label: string; step: number; min?: number; max?: number
+    name: string; label: string; min?: number; max?: number
     value: number | ''; onChange(value: number | ''): void; disabled?: boolean
   }) {
-    const { name, label, step, min, max, value, onChange, disabled } = props
+    const { name, label, min, max, value, onChange, disabled } = props
     return (
-      <label>
-        <span className="svgwb-param-label">{label}<InfoTip text={PARAM_TIPS[name]} /></span>
-        <input
+      <Field
+        label={<span className="svgwb-param-label">{label}<InfoTip text={PARAM_TIPS[name]} /></span>}
+        testId={`svgwb-param-${name}`}
+      >
+        <TextInput
           type="number"
-          step={step}
           min={min}
           max={max}
           value={value}
-          onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
+          onChange={(v) => onChange(v === '' ? '' : Number(v))}
           disabled={disabled}
+          testId={`svgwb-param-input-${name}`}
         />
-      </label>
+      </Field>
     )
   }
 
@@ -148,9 +159,9 @@ export function createAddon(sdk: AddonSdk): Addon {
           usage={attempt.usage}
           actions={(
             <Fragment>
-              {attempt.svg && <button type="button" onClick={() => onReplay(attempt)}>回放</button>}
-              {attempt.svg && <button type="button" onClick={() => onCopy(attempt.svg)}>复制</button>}
-              {attempt.svg && <button type="button" onClick={() => onDownload(attempt)}>下载</button>}
+              {attempt.svg && <Button size="sm" variant="ghost" onClick={() => onReplay(attempt)}>回放</Button>}
+              {attempt.svg && <Button size="sm" variant="ghost" onClick={() => onCopy(attempt.svg)}>复制</Button>}
+              {attempt.svg && <Button size="sm" variant="ghost" onClick={() => onDownload(attempt)}>下载</Button>}
             </Fragment>
           )}
         />
@@ -159,7 +170,7 @@ export function createAddon(sdk: AddonSdk): Addon {
             <img src={svgDataUrl(attempt.svg)} alt={`T${attempt.seq}`} />
           </button>
         ) : (
-          <pre className="svgwb-raw">{attempt.content || '(空响应)'}</pre>
+          <Code>{attempt.content || '(空响应)'}</Code>
         )}
       </div>
     )
@@ -173,7 +184,7 @@ export function createAddon(sdk: AddonSdk): Addon {
     registerRenderer(id: string, api: RendererApi | null): void
   }) {
     const hostRef = useRef<HTMLDivElement | null>(null)
-    const textRef = useRef<HTMLPreElement | null>(null)
+    const textRef = useRef<HTMLSpanElement | null>(null)
     useEffect(() => {
       const host = hostRef.current
       if (!host) return undefined
@@ -192,12 +203,12 @@ export function createAddon(sdk: AddonSdk): Addon {
       <div className="svgwb-attempt svgwb-live">
         <div className="svgwb-attempt-head">
           <span className="svgwb-seq">T{(item.attempts.length || 0) + 1}</span>
-          <span className="svgwb-live-chip">streaming…</span>
+          <StatusChip tone="accent">生成中</StatusChip>
           <span className="svgwb-meta">{item.live && item.live.elapsedMs ? `${(item.live.elapsedMs / 1000).toFixed(1)}s` : ''}</span>
         </div>
         <div className="svgwb-live-host" ref={hostRef} />
-        <div className="svgwb-live-caption">生成中，SVG 正在逐段绘制…</div>
-        <pre className="svgwb-raw svgwb-live-source" ref={textRef} />
+        <Text muted>生成中，SVG 正在逐段绘制…</Text>
+        <Code><span ref={textRef} /></Code>
       </div>
     )
   }
@@ -228,19 +239,18 @@ export function createAddon(sdk: AddonSdk): Addon {
                 ? ` · ${inputMeta(item.prepared)}`
                 : preparing ? ' · 预处理中…' : ''}
             </div>
-            {item.error && <div className="svgwb-inline-error">{item.error}</div>}
-            <div className="svgwb-card-actions">
-              <button
-                type="button"
-                className="svgwb-primary"
+            {item.error && <Callout tone="error" role="alert">{item.error}</Callout>}
+            <Actions>
+              <Button
+                variant="primary"
                 onClick={() => onGenerate(item)}
                 disabled={busy || !item.prepared}
               >
                 {generating ? '生成中…' : item.attempts.length ? '再生成一次' : '生成 SVG'}
-              </button>
-              <button type="button" onClick={() => onClear(item.id)} disabled={busy || !item.attempts.length}>清空结果</button>
-              <button type="button" onClick={() => onRemove(item.id)} disabled={busy || generating}>移除</button>
-            </div>
+              </Button>
+              <Button size="sm" onClick={() => onClear(item.id)} disabled={busy || !item.attempts.length}>清空结果</Button>
+              <Button size="sm" onClick={() => onRemove(item.id)} disabled={busy || generating}>移除</Button>
+            </Actions>
           </div>
         </div>
         {(item.attempts.length > 0 || item.live) && (
@@ -291,9 +301,9 @@ export function createAddon(sdk: AddonSdk): Addon {
           usage={record.usage}
           actions={(
             <Fragment>
-              <button type="button" onClick={() => onAddToWorkspace(record)} disabled={!record.file && !record.prepared}>添加到工作区</button>
-              {record.svg && <button type="button" onClick={() => onDownload(record.name, record)}>下载 SVG</button>}
-              <button type="button" className="svgwb-danger" onClick={() => onDelete(record.id)}>删除</button>
+              <Button size="sm" onClick={() => onAddToWorkspace(record)} disabled={!record.file && !record.prepared}>添加到工作区</Button>
+              {record.svg && <Button size="sm" onClick={() => onDownload(record.name, record)}>下载 SVG</Button>}
+              <Button size="sm" variant="danger" onClick={() => onDelete(record.id)}>删除</Button>
             </Fragment>
           )}
         />
@@ -303,7 +313,7 @@ export function createAddon(sdk: AddonSdk): Addon {
           </button>
         ) : (
           <button type="button" className="svgwb-preview" onClick={() => onView(record)} title="点击查看详情">
-            <pre className="svgwb-raw">{record.content || '(空响应)'}</pre>
+            <Code>{record.content || '(空响应)'}</Code>
           </button>
         )}
       </article>
@@ -359,10 +369,10 @@ export function createAddon(sdk: AddonSdk): Addon {
           <div className="svgwb-live-host" ref={hostRef} />
         </div>
         <div className="svgwb-replay-bar">
-          <button type="button" onClick={() => { setIndex(0); setPlaying(true) }}>重播</button>
-          <button type="button" onClick={() => setPlaying((p) => !p)} disabled={frames.length < 2}>
+          <Button size="sm" onClick={() => { setIndex(0); setPlaying(true) }}>重播</Button>
+          <Button size="sm" onClick={() => setPlaying((p) => !p)} disabled={frames.length < 2}>
             {playing ? '暂停' : '播放'}
-          </button>
+          </Button>
           <input
             type="range"
             min="0"
@@ -379,7 +389,8 @@ export function createAddon(sdk: AddonSdk): Addon {
   }
 
   // Detail modal: four tabs. Each tab owns its action buttons, so the header
-  // only carries the tab switcher and close.
+  // only carries the tab switcher and close. The host's Modal supplies the
+  // scrim, focus trap, Escape and motion.
   function DetailModal({ itemName, attempt, onClose }: {
     itemName: string; attempt: Attempt; onClose(): void
   }) {
@@ -397,13 +408,16 @@ export function createAddon(sdk: AddonSdk): Addon {
     ]
 
     return (
-      <div className="svgwb-modal" role="dialog" aria-modal="true" onClick={onClose}>
-        <div className="svgwb-modal-box" onClick={(e) => e.stopPropagation()}>
-          <div className="svgwb-modal-head">
+      <Modal onClose={onClose} maxWidth="1200px" ariaLabel={`${itemName} · T${attempt.seq}`}>
+        {/* sdk.ui.Modal portals into document.body, outside the add-on root
+            that carries data-addon. The host scopes this stylesheet to
+            :where([data-addon="image-to-svg"]), so wrap the portal content in
+            a matching marker for the layout rules below to apply. */}
+        <div data-addon="image-to-svg">
+        <div className="svgwb-detail">
+          <div className="svgwb-detail-head">
             <span className="svgwb-name">{itemName} · T{attempt.seq}</span>
-            <span className="svgwb-attempt-actions">
-              <button type="button" onClick={onClose}>关闭</button>
-            </span>
+            <Button size="sm" variant="ghost" onClick={onClose}>关闭</Button>
           </div>
           <div className="svgwb-detail-info">
             <span><b>耗时</b> {attempt.elapsedMs ? `${(attempt.elapsedMs / 1000).toFixed(1)}s` : '—'}</span>
@@ -415,28 +429,15 @@ export function createAddon(sdk: AddonSdk): Addon {
             {attempt.model && <span><b>模型</b> {attempt.model}</span>}
             {attempt.at && <span><b>时间</b> {formatTime(attempt.at)}</span>}
           </div>
-          <div className="svgwb-detail-tabs" role="tablist">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                className={tab === t.id ? 'svgwb-detail-tab svgwb-detail-tab-active' : 'svgwb-detail-tab'}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <TabSwitch tabs={tabs} value={tab} onChange={(id) => setTab(id as DetailTab)} label="详情视图" />
           <div className="svgwb-modal-body">
             {tab === 'preview' && (
               <div className="svgwb-tab-pane">
                 <img src={svgDataUrl(attempt.svg || '')} alt={`T${attempt.seq}`} />
-                <div className="svgwb-tab-actions">
-                  <button type="button" onClick={() => copyInline(attempt.svg)}>复制 SVG</button>
-                  <button type="button" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg)}>下载 SVG</button>
-                </div>
+                <Actions>
+                  <Button size="sm" onClick={() => copyInline(attempt.svg)}>复制 SVG</Button>
+                  <Button size="sm" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg)}>下载 SVG</Button>
+                </Actions>
               </div>
             )}
             {tab === 'compare' && (
@@ -453,23 +454,23 @@ export function createAddon(sdk: AddonSdk): Addon {
                     </div>
                   </div>
                 ) : (
-                  <div className="svgwb-empty"><div>没有原图</div><p>这条记录没有保存输入图片，无法对比。</p></div>
+                  <EmptyState icon="image" title="没有原图" text="这条记录没有保存输入图片，无法对比。" />
                 )}
-                <div className="svgwb-tab-actions">
-                  <button type="button" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg)}>下载 SVG</button>
+                <Actions>
+                  <Button size="sm" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg)}>下载 SVG</Button>
                   {(attempt as HistoryRecord).file && (
-                    <button type="button" onClick={() => downloadBlob(originalName, (attempt as HistoryRecord).file as File)}>原图下载</button>
+                    <Button size="sm" onClick={() => downloadBlob(originalName, (attempt as HistoryRecord).file as File)}>原图下载</Button>
                   )}
-                </div>
+                </Actions>
               </div>
             )}
             {tab === 'source' && (
               <div className="svgwb-tab-pane">
-                <pre className="svgwb-detail-source">{attempt.svg || attempt.content || '(空)'}</pre>
-                <div className="svgwb-tab-actions">
-                  <button type="button" onClick={() => copyInline(attempt.svg || attempt.content)}>复制源码</button>
-                  <button type="button" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg || attempt.content)}>下载源码</button>
-                </div>
+                <Code>{attempt.svg || attempt.content || '(空)'}</Code>
+                <Actions>
+                  <Button size="sm" onClick={() => copyInline(attempt.svg || attempt.content)}>复制源码</Button>
+                  <Button size="sm" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg || attempt.content)}>下载源码</Button>
+                </Actions>
               </div>
             )}
             {tab === 'replay' && (
@@ -477,16 +478,17 @@ export function createAddon(sdk: AddonSdk): Addon {
                 {attempt.svg ? (
                   <ReplayPlayer attempt={attempt} />
                 ) : (
-                  <div className="svgwb-empty"><div>没有可回放的 SVG</div><p>这条记录只有原始文本。</p></div>
+                  <EmptyState icon="image" title="没有可回放的 SVG" text="这条记录只有原始文本。" />
                 )}
-                <div className="svgwb-tab-actions">
-                  <button type="button" onClick={() => copyInline(attempt.svg)}>复制 SVG</button>
-                </div>
+                <Actions>
+                  <Button size="sm" onClick={() => copyInline(attempt.svg)}>复制 SVG</Button>
+                </Actions>
               </div>
             )}
           </div>
         </div>
-      </div>
+        </div>
+      </Modal>
     )
   }
 
@@ -504,7 +506,7 @@ export function createAddon(sdk: AddonSdk): Addon {
     const [settings, setSettings] = useState<Settings>(loadSettings)
     const [models, setModels] = useState<string[]>([])
     const [loadingModels, setLoadingModels] = useState(false)
-    const [tab, setTab] = useState<'work' | 'history'>('work')
+    const [tab, setTab] = useState<MainTab>('work')
     const [items, setItems] = useState<WorkItem[]>([])
     const [history, setHistory] = useState<HistoryRecord[]>([])
     const [busy, setBusy] = useState(false)
@@ -972,6 +974,12 @@ export function createAddon(sdk: AddonSdk): Addon {
     const readyCount = items.filter((it) => it.prepared).length
     const modelOptions = models.slice()
     if (settings.model && !modelOptions.includes(settings.model)) modelOptions.unshift(settings.model)
+    const selectOptions = (modelOptions.length ? modelOptions : [DEFAULT_MODEL]).map((id) => ({ value: id, label: id }))
+
+    const mainTabs: Array<{ id: MainTab; label: string }> = [
+      { id: 'work', label: `工作区${items.length ? `（${items.length}）` : ''}` },
+      { id: 'history', label: `历史（${history.length}）` },
+    ]
 
     return (
       <div
@@ -994,102 +1002,70 @@ export function createAddon(sdk: AddonSdk): Addon {
             e.target.value = ''
           }}
         />
-        <header className="svgwb-head page-header">
-          <div>
-            <h1 className="page-title">图片转 SVG</h1>
-            <p className="page-header__supporting">上传图片，按 2048×2048 灰底输入调用 Unlimited-SVG，流式预览 SVG 生成过程并支持回放。同一张图可反复生成，也可一次批量跑多张；完成的 SVG 自动归档到「历史」，刷新不丢。</p>
+        <PageHeader
+          title="图片转 SVG"
+          supporting="上传图片，按 2048×2048 灰底输入调用 Unlimited-SVG，流式预览 SVG 生成过程并支持回放。同一张图可反复生成，也可一次批量跑多张；完成的 SVG 自动归档到「历史」，刷新不丢。"
+        />
+
+        {globalError && <Callout tone="error" role="alert">{globalError}</Callout>}
+
+        <Section title="生成参数" description="模型与采样参数，作用于每一次生成">
+          <div className="svgwb-settings">
+            <Field label="模型" testId="svgwb-model-field">
+              <span className="svgwb-model-row">
+                <Select
+                  value={settings.model}
+                  onChange={(v) => updateSetting('model', v)}
+                  options={selectOptions}
+                  disabled={busy}
+                  testId="svgwb-model-select"
+                />
+                <Button size="sm" onClick={loadModels} disabled={loadingModels || busy}>
+                  {loadingModels ? '读取中…' : '刷新'}
+                </Button>
+              </span>
+            </Field>
+            <ParamField
+              name="temperature" label="temperature" min={0} max={2}
+              value={settings.temperature} onChange={(v) => updateSetting('temperature', v)} disabled={busy}
+            />
+            <ParamField
+              name="top_p" label="top_p" min={0} max={1}
+              value={settings.top_p} onChange={(v) => updateSetting('top_p', v)} disabled={busy}
+            />
+            <ParamField
+              name="top_k" label="top_k" min={0}
+              value={settings.top_k} onChange={(v) => updateSetting('top_k', v)} disabled={busy}
+            />
+            <ParamField
+              name="max_tokens" label="max_tokens" min={1}
+              value={settings.max_tokens} onChange={(v) => updateSetting('max_tokens', v)} disabled={busy}
+            />
           </div>
-        </header>
+        </Section>
 
-        {globalError && <div className="svgwb-error">{globalError}</div>}
-
-        <section className="svgwb-settings">
-          <label className="svgwb-model-field">
-            <span>模型</span>
-            <span className="svgwb-model-row">
-              <select
-                value={settings.model}
-                onChange={(e) => updateSetting('model', e.target.value)}
-                disabled={busy}
-              >
-                {modelOptions.length === 0 && <option value={DEFAULT_MODEL}>{DEFAULT_MODEL}</option>}
-                {modelOptions.map((id) => <option key={id} value={id}>{id}</option>)}
-              </select>
-              <button type="button" onClick={loadModels} disabled={loadingModels || busy}>
-                {loadingModels ? '读取中…' : '刷新'}
-              </button>
-            </span>
-          </label>
-          <ParamField
-            name="temperature" label="temperature" step={0.05} min={0} max={2}
-            value={settings.temperature} onChange={(v) => updateSetting('temperature', v)} disabled={busy}
-          />
-          <ParamField
-            name="top_p" label="top_p" step={0.01} min={0} max={1}
-            value={settings.top_p} onChange={(v) => updateSetting('top_p', v)} disabled={busy}
-          />
-          <ParamField
-            name="top_k" label="top_k" step={1} min={0}
-            value={settings.top_k} onChange={(v) => updateSetting('top_k', v)} disabled={busy}
-          />
-          <ParamField
-            name="max_tokens" label="max_tokens" step={256} min={1}
-            value={settings.max_tokens} onChange={(v) => updateSetting('max_tokens', v)} disabled={busy}
-          />
-        </section>
-
-        <div className="svgwb-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'work'}
-            className={tab === 'work' ? 'svgwb-tab svgwb-tab-active' : 'svgwb-tab'}
-            onClick={() => setTab('work')}
-          >
-            工作区{items.length ? `（${items.length}）` : ''}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'history'}
-            className={tab === 'history' ? 'svgwb-tab svgwb-tab-active' : 'svgwb-tab'}
-            onClick={() => setTab('history')}
-          >
-            历史（{history.length}）
-          </button>
-        </div>
+        <TabSwitch tabs={mainTabs} value={tab} onChange={(id) => setTab(id as MainTab)} label="工作视图" />
 
         {tab === 'work' ? (
           <Fragment>
-            <section className="svgwb-toolbar">
-              <button
-                type="button"
-                className="svgwb-upload"
-                onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                disabled={busy}
-              >
-                添加图片
-              </button>
-              <button type="button" className="svgwb-primary" onClick={generateBatch} disabled={busy || !readyCount}>
-                批量生成（{readyCount}）
-              </button>
-              {busy && <button type="button" onClick={cancel}>取消</button>}
-              <button type="button" onClick={clearWorkspace} disabled={busy || !items.length}>清空工作区</button>
-              <span className="svgwb-toolbar-note">
-                也可以把图片直接拖进页面。完成的 SVG 自动存入「历史」，清空工作区不会影响历史。
-              </span>
-            </section>
+            <div className="svgwb-toolbar">
+              <Actions>
+                <Button icon="upload" onClick={() => fileInputRef.current && fileInputRef.current.click()} disabled={busy}>添加图片</Button>
+                <Button variant="primary" onClick={generateBatch} disabled={busy || !readyCount}>批量生成（{readyCount}）</Button>
+                {busy && <Button onClick={cancel}>取消</Button>}
+                <Button onClick={clearWorkspace} disabled={busy || !items.length}>清空工作区</Button>
+              </Actions>
+              <Text muted>也可以把图片直接拖进页面。完成的 SVG 自动存入「历史」，清空工作区不会影响历史。</Text>
+            </div>
 
             {items.length === 0 ? (
-              <button
-                type="button"
-                className="svgwb-empty svgwb-empty-clickable"
-                onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                disabled={busy}
+              <EmptyState
+                icon="image"
+                title="还没有图片"
+                text="点这里选择图片，或把 PNG / JPEG / WebP 拖进来。图片会在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不会被上传到别处。"
               >
-                <div>还没有图片</div>
-                <p>点这里选择图片，或把 PNG / JPEG / WebP 拖进来。图片会在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不会被上传到别处。</p>
-              </button>
+                <Button variant="primary" onClick={() => fileInputRef.current && fileInputRef.current.click()} disabled={busy}>选择图片</Button>
+              </EmptyState>
             ) : (
               <div className="svgwb-grid">
                 {items.map((item) => (
@@ -1112,17 +1088,20 @@ export function createAddon(sdk: AddonSdk): Addon {
           </Fragment>
         ) : (
           <Fragment>
-            <section className="svgwb-toolbar">
-              <button type="button" onClick={clearAllHistory} disabled={!history.length}>清空历史</button>
-              <span className="svgwb-toolbar-note">
+            <div className="svgwb-toolbar">
+              <Actions>
+                <Button onClick={clearAllHistory} disabled={!history.length}>清空历史</Button>
+              </Actions>
+              <Text muted>
                 共 {history.length} 条已完成的 SVG 记录，按时间倒序。历史仅供查看、回放和下载，不会参与批量生成。
-              </span>
-            </section>
+              </Text>
+            </div>
             {history.length === 0 ? (
-              <div className="svgwb-empty">
-                <div>还没有历史记录</div>
-                <p>在「工作区」生成 SVG 后，结果会自动归档到这里，刷新页面也不会丢。</p>
-              </div>
+              <EmptyState
+                icon="clock"
+                title="还没有历史记录"
+                text="在「工作区」生成 SVG 后，结果会自动归档到这里，刷新页面也不会丢。"
+              />
             ) : (
               <div className="svgwb-grid">
                 {history.map((record) => (

@@ -15,13 +15,33 @@ addons/image-to-svg/
   ui/src/svg.ts                 SVG 提取、data URL、复制、下载
   ui/src/history.ts             IndexedDB 归档（每条为一条已完成 attempt，独立于工作区）
   ui/src/replay.ts              LiveSvg 增量渲染器 + 按可见图形派生回放帧
-  ui/src/style.css              只用 --dk-* 主题变量
+  ui/src/style.css              只保留布局与 SVG 专用样式（预览/回放/对比/参数提示）
   ui/tsconfig.json              TypeScript 严格模式配置（jsxFactory: h，noEmit）
-  ui/sdk.d.ts                   宿主注入的 sdk.React / sdk.core.fetch / sdk.notify 类型声明
+  ui/sdk.d.ts                   宿主 SDK 类型声明（sdk.React / sdk.ui / sdk.core.fetch / sdk.notify）
 ```
 
 UI 源码用 TypeScript（`.ts` / `.tsx`）。`npm run typecheck` 跑 `tsc --noEmit`，`npm run build` 用 esbuild 直接编译 `index.tsx`；
 `import type * as React from 'react'` 会被 esbuild 完全擦除，bundle 仍不 import React、不调用 `require()`，继续由宿主通过 SDK 注入 React。
+
+## 控件全部使用宿主官方组件库（sdk.ui）
+
+该组件库不是 npm 包，而是宿主前端 `core/http/react-ui` 内置组件，通过运行时注入的 `sdk.ui` 提供（SDK 版本 2，manifest 声明 `ui.sdk: {min:2, max:2}`）。和 `sdk.React` 同一机制——插件 bundle 不能 `import React`，同理不能 `import LocalAI UI`。
+
+页面所有标准控件都走 `sdk.ui.*`，不再自拼 HTML 控件与样式：
+
+| 用途 | 组件 |
+|---|---|
+| 页头、标题与简介 | `PageHeader` |
+| 所有按钮（含主按钮、删除、小按钮） | `Button`（`variant` / `size` / `icon`） |
+| 参数区、字段标签、下拉与数字输入 | `Section`、`Field`、`Select`、`TextInput` |
+| 错误提示 | `Callout`（`tone="error" role="alert"`） |
+| 工作区/历史与详情四 tab | `TabSwitch` |
+| 详情弹窗（复用宿主的遮罩、焦点、Escape、动效） | `Modal` |
+| 源码块、操作按钮组、空状态、流式状态、说明文字 | `Code`、`Actions`、`EmptyState`、`StatusChip`、`Text` |
+
+`style.css` 只保留宿主组件库没有覆盖的部分：栅格/卡片布局、SVG 预览与流式宿主、回放舞台、对比双栏，以及参数旁 hover/focus 的 `ⓘ` 提示气泡（宿主无 tooltip 原语）。所有颜色/圆角/字号仍用 `--dk-*` 主题令牌。
+
+**portal 作用域注意**：`sdk.ui.Modal` 用 `createPortal` 把内容渲染到 `document.body`，脱离了带 `data-addon="image-to-svg"` 的 add-on 根容器；而宿主会把 add-on 的 CSS 作用域化为 `:where([data-addon="image-to-svg"]) ...`。因此详情弹窗内容外层要再包一个 `<div data-addon="image-to-svg">`，私有布局样式才会命中（无 JS 副作用，该属性仅作 CSS 作用域标记）。
 
 打包结果：`dist/addons/image-to-svg-0.1.0-linux-amd64.zip`（不提交，构建产生）。
 
