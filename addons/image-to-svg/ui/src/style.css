@@ -121,17 +121,107 @@
   color: var(--dk-muted, #656d76);
 }
 
+.svgwb-param-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .svgwb-settings input[type="number"] {
   width: 116px;
 }
 
-.svgwb-hint {
-  flex: 1 1 280px;
-  min-width: 240px;
+/* Hover/focus tooltip for parameter hints. */
+.svgwb-info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+  outline: none;
+}
+
+.svgwb-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid var(--dk-muted, #656d76);
   color: var(--dk-muted, #656d76);
+  font-size: 11px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  user-select: none;
+}
+
+.svgwb-info:hover .svgwb-info-icon,
+.svgwb-info:focus .svgwb-info-icon {
+  border-color: var(--dk-accent, #0969da);
+  color: var(--dk-accent, #0969da);
+}
+
+.svgwb-info-bubble {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 50;
+  width: max-content;
+  max-width: 320px;
+  padding: 8px 10px;
+  border-radius: var(--dk-radius-1, 6px);
+  background: var(--dk-text, #1f2328);
+  color: var(--dk-card, #ffffff);
   font-size: var(--dk-text-12, 12px);
+  font-weight: 400;
   line-height: 1.45;
-  padding-bottom: 4px;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.svgwb-info:hover .svgwb-info-bubble,
+.svgwb-info:focus .svgwb-info-bubble {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Workspace / History tabs. */
+.svgwb-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--dk-edge, #d0d7de);
+  margin-bottom: 14px;
+}
+
+.svgwb-tab {
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--dk-muted, #656d76);
+  padding: 8px 14px !important;
+  font-weight: 600;
+}
+
+.svgwb-tab:hover:not(:disabled) {
+  background: var(--dk-hover, #f3f4f6) !important;
+  color: var(--dk-text, #1f2328);
+}
+
+.svgwb-tab-active {
+  border-bottom-color: var(--dk-accent, #0969da) !important;
+  color: var(--dk-accent, #0969da) !important;
+}
+
+.svgwb-tab-active:hover:not(:disabled) {
+  color: var(--dk-accent, #0969da) !important;
 }
 
 .svgwb-toolbar {
@@ -205,7 +295,12 @@
 
 .svgwb-empty-clickable {
   cursor: pointer;
+}
+
+.svgwb button.svgwb-empty,
+.svgwb button.svgwb-empty-clickable {
   white-space: normal;
+  text-align: center;
 }
 
 .svgwb-empty-clickable:hover:not(:disabled) {
@@ -224,7 +319,9 @@
   width: 100%;
   max-width: 560px;
   box-sizing: border-box;
+  white-space: normal;
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .svgwb-grid {
@@ -293,6 +390,51 @@
 .svgwb-attempt-actions button {
   padding: 3px 8px;
   font-size: var(--dk-text-12, 12px);
+}
+
+.svgwb-attempt-actions button.svgwb-danger {
+  color: var(--dk-error-text, #b42318);
+}
+
+/* History tab card. */
+.svgwb-hcard {
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-2, 10px);
+  background: var(--dk-card, #ffffff);
+  overflow: hidden;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.svgwb-hcard-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.svgwb-hthumb {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: var(--dk-inset, #f6f8fa);
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 6px);
+  flex-shrink: 0;
+}
+
+.svgwb-hthumb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--dk-muted, #656d76);
+}
+
+.svgwb-hcard-info {
+  min-width: 0;
+  flex: 1;
 }
 
 .svgwb-attempts {
@@ -401,6 +543,23 @@
   max-width: 100%;
   max-height: 78vh;
   object-fit: contain;
+}
+
+.svgwb-detail-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--dk-edge, #d0d7de);
+  background: var(--dk-inset, #f6f8fa);
+  color: var(--dk-muted, #656d76);
+  font-size: var(--dk-text-12, 12px);
+}
+
+.svgwb-detail-info b {
+  color: var(--dk-text, #1f2328);
+  font-weight: 600;
+  margin-right: 2px;
 }
 
 .svgwb-live {

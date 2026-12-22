@@ -116,3 +116,12 @@
 - 用精简镜像作为独立 gRPC 后端（`usvg-slim-test`）挂到临时 LocalAI 实例做真实 GPU 端到端：
   HTTP 200，14.6s，`prompt_tokens=1061 / completion_tokens=2411`，输出 7043 字符完整 SVG；
   后端日志确认 `CUDA : ARCHS = 860 | NO_VMM = 1`、`CUDA0` 13 层 offload、RTX 3080 Ti。GPU 推理完全正常。
+
+## UI 交互与历史重构（2026-12-22）
+
+- 模型源 `unlimited-svg-models` 改用 `https://gh-proxy.com/https://raw.githubusercontent.com/...` 默认代理（国内直连 raw 常失败）；`apply_sources.py --no-backends` 应用到本地，重启后 `/models/galleries` 确认走代理、`/v1/models` 正常列出 `unlimited-svg-q5_k_m`。
+- 工作区 / 历史拆分为两个 tab：工作区仅本次会话内存态、不持久化；完成的 SVG 逐条归档到 IndexedDB（`unlimited-svg-image-to-svg-history`），旧版按 item 存的记录自动迁移为平铺记录。
+- `temperature` 默认 0.5；四个参数标签加 `ⓘ` hover/focus 提示气泡，官方 recipe 说明并入 temperature 提示；卡片头精简为 `T?` + 耗时 + token，完整参数移到「详情」弹窗。
+- 空状态虚线框说明文字显式 `white-space: normal`（此前被 `.svgwb button{white-space:nowrap}` 覆盖导致溢出），`overflow: false`。
+- 回放帧派生改为只在 `<defs>` 外可见图形标签处切帧、折入首帧白底与首个彩色图形、自适应 ~7s 播放时长；真实 SVG 从 104 帧（前几十帧白屏）降为 23 帧、首帧即含可见彩色图形、零白屏。
+- Playwright 全流程验证（check_v2.mjs）10 项通过：temperature=0.5、tooltip 可见、空状态无溢出、流式绘制、历史归档 1 条、回放首帧 5 元素 / 帧 1/13、详情信息完整、刷新后工作区 0 / 历史 1、空工作区批量按钮禁用、清空工作区不影响历史，无 console/page error。

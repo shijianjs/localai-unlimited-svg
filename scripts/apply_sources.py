@@ -5,7 +5,7 @@ Unlike localai-cn-sources, this project only adds two supplemental sources;
 it never disables the shipped official ones.
 
 Usage:
-    python scripts/apply_sources.py                       # default raw.githubusercontent URLs
+    python scripts/apply_sources.py                       # default gh-proxy URLs (works in China)
     python scripts/apply_sources.py --format library      # register library-format indexes
     python scripts/apply_sources.py --base-url http://127.0.0.1:8000
     python scripts/apply_sources.py --no-backends         # model source only (EXTERNAL_GRPC_BACKENDS mode)
@@ -26,7 +26,10 @@ import urllib.request
 from typing import Any
 
 UA = "localai-unlimited-svg/0.1"
-DEFAULT_BASE = "https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main"
+UPSTREAM_BASE = "https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main"
+# raw.githubusercontent.com is unreliable from mainland China; route the YAML
+# source through gh-proxy by default. Override with --base-url if needed.
+DEFAULT_BASE = "https://gh-proxy.com/" + UPSTREAM_BASE
 
 SOURCES = {
     "model": {

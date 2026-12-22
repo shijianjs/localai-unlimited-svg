@@ -61,6 +61,10 @@ python scripts/apply_sources.py --base-url http://host.docker.internal:8765 --dr
 
 脚本只会新增/启用 `unlimited-svg-*` 源，不会禁用官方源；切换到另一种格式时会禁用上一次自己加的源，避免同名模型重复。
 
+默认 `--base-url` 走 `https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main`：
+国内直连 `raw.githubusercontent.com` 常失败，经 gh-proxy 代理后 LocalAI 能稳定拉到 `gallery.yaml`。
+需要直连或换节点时用 `--base-url` 覆盖。
+
 应用后**必须重启 LocalAI**：model/backend gallery 列表在启动时采集，运行时 API 改源不会重建当前 gallery 服务。重启后检查：
 
 ```text

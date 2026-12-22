@@ -119,27 +119,74 @@ export class LiveSvg {
   }
 }
 
-// Derive evenly spaced growing prefixes of a complete SVG, cut at tag
-// boundaries so every prefix can be fed to LiveSvg without half-written tags.
+// Non-rendering containers: gradients, stops, clip paths and metadata. Their
+// tags carry no visible pixels, so cutting frames on them would produce dozens
+// of blank white frames at the start of a replay (Unlimited-SVG emits the whole
+// <defs> block before the first <path>).
+// Tags that actually paint pixels (as opposed to grouping containers like <g>).
+// Cutting on these guarantees the very first frame already shows a shape.
+const DRAW_TAGS = new Set([
+  'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
+  'text', 'image', 'use', 'textpath', 'feimage',
+])
+
+const DEFS_TAGS = new Set([
+  'defs', 'lineargradient', 'radialgradient', 'stop', 'clippath', 'mask',
+  'pattern', 'filter', 'style', 'metadata', 'title', 'desc', 'symbol',
+  'marker', 'colormap', 'color-profile', 'font', 'font-face',
+])
+
+// Derive evenly spaced growing prefixes of a complete SVG, cut at boundaries
+// of *visible* elements so every frame advances the picture. The leading
+// <defs> block is folded into the first frame so gradients/clips are already
+// defined when shapes start referencing them.
 export function replayPrefixes(svg, maxFrames = 120) {
   if (typeof svg !== 'string' || !svg) return []
   const start = svg.indexOf('<svg')
   if (start === -1) return []
   const body = svg.slice(start)
-  const cuts = [0]
+  const cuts = []
   const re = new RegExp(TAG_SRC, 'g')
+  let inDefs = false
   let m
   while ((m = re.exec(body)) !== null) {
-    cuts.push(re.lastIndex)
-    if (m[1] && m[2].toLowerCase() === 'svg') break
+    const isClose = !!m[1]
+    const name = m[2].toLowerCase()
+    if (name === 'defs') {
+      inDefs = !isClose
+      continue
+    }
+    // The root <svg> tag has no visible pixels; skip it as a cut point.
+    if (name === 'svg' && !isClose) continue
+    if (isClose && name === 'svg') break
+    if (!inDefs && !isClose && DRAW_TAGS.has(name)) {
+      cuts.push(re.lastIndex)
+    }
+  }
+  // Unlimited-SVG's first painted element is usually a full-canvas white
+  // background (<path fill="#fff">), which is invisible on the white stage.
+  // Fold it into frame 0 together with the first coloured shape so the replay
+  // shows something from the very first frame.
+  if (cuts.length > 2) cuts.shift()
+  // Fallback if the SVG had no visible tags at all.
+  if (!cuts.length) {
+    const all = [0]
+    const r2 = new RegExp(TAG_SRC, 'g')
+    let mm
+    while ((mm = r2.exec(body)) !== null) {
+      all.push(r2.lastIndex)
+      if (mm[1] && mm[2].toLowerCase() === 'svg') break
+    }
+    cuts.push(...all)
   }
   if (cuts[cuts.length - 1] !== body.length) cuts.push(body.length)
-  const count = cuts.length
-  if (count <= maxFrames) return cuts.map((c) => body.slice(0, c))
+  const unique = cuts.filter((c, i) => i === 0 || c !== cuts[i - 1])
+  const count = unique.length
+  if (count <= maxFrames) return unique.map((c) => body.slice(0, c))
   const out = []
   for (let i = 0; i < maxFrames; i++) {
     const idx = Math.round((i * (count - 1)) / (maxFrames - 1))
-    const prefix = body.slice(0, cuts[idx])
+    const prefix = body.slice(0, unique[idx])
     if (!out.length || prefix !== out[out.length - 1]) out.push(prefix)
   }
   if (out[out.length - 1] !== body) out.push(body)

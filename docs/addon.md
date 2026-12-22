@@ -9,11 +9,11 @@ addons/image-to-svg/
   manifest.json                 add-on 清单（UI page: convert）
   main.go                       LocalAI 官方 idle 运行时
   Dockerfile                    构建 linux/amd64 可执行文件
-  ui/src/index.jsx              页面：上传、调参、反复试验、批量、流式预览、回放、历史/预览/下载
+  ui/src/index.jsx              页面：工作区/历史双 tab、上传、调参、反复试验、批量、流式预览、回放、详情
   ui/src/prepare-image.js       与 PIL 逐像素一致的 2048² 灰底预处理
   ui/src/svg.js                 SVG 提取、data URL、复制、下载
-  ui/src/history.js             IndexedDB 历史持久化（原图 + 预处理结果 + 全部 T1/T2…）
-  ui/src/replay.js              LiveSvg 增量渲染器 + 回放帧前缀派生
+  ui/src/history.js             IndexedDB 归档（每条为一条已完成 attempt，独立于工作区）
+  ui/src/replay.js              LiveSvg 增量渲染器 + 按可见图形派生回放帧
   ui/src/style.css              只用 --dk-* 主题变量
 ```
 
@@ -57,18 +57,29 @@ LocalAI 的 add-on 契约要求每个 add-on 都有可执行文件，即使它�
   最终 chunk 的 `usage` 被记录到结果卡片，端上拼 `data:image/svg+xml;charset=utf-8,...` 预览。
 - 同一张图的多次结果按 `T1`、`T2`… 递增保存；批量生成按图片顺序串行执行，可取消。
 
-### 流式预览、回放与历史
+### 工作区与历史（双 tab）
+
+- **职责分离**：`工作区` 只放本次会话上传的图片和本批次结果，不持久化；`历史` 是独立 tab，
+  只存已完成的生成结果，刷新页面后恢复。这样刷新不会把旧图片塞回工作区、点「批量生成」也不会
+  把历史重跑一遍；「清空工作区」不动历史，历史 tab 有独立的「清空历史」和单条「删除」。
+- **归档时机**：`generateOne` 每完成一条带 `<svg>` 的结果，就调用 `saveRecord` 写一条独立记录到
+  IndexedDB（`unlimited-svg-image-to-svg-history`）：输入缩略图（160px JPEG）、输入尺寸、SVG 文本、
+  参数、usage、耗时、时间。旧版本按 item 存的记录会在 `loadHistory` 时自动迁移为平铺记录，不丢历史。
+- **卡片信息分层**：结果卡头部只留 `T?`、耗时、token 和操作按钮；temperature/top_p/top_k/max_tokens、
+  模型、时间等详细参数移到「详情」放大弹窗，避免 4 行信息挤在一起。
+- **参数提示**：`temperature` 默认 0.5；每个参数标签旁的 `ⓘ` 图标 hover/focus 显示提示气泡，
+  官方 recipe 的说明并入 temperature 的提示，不再占页面右侧空间。
+
+### 流式预览与回放
 
 - **增量渲染**：`replay.js` 的 `LiveSvg` 移植自官方 demo 的 SAX 式构建器，只消费新到达的完整标签，
   维护元素栈，每 chunk 成本 O(新增字节)，避免大 SVG 每个 token 全量重解析卡住页面。流式期间
   在结果卡上方显示 `streaming…` 实时绘制预览和源码。
-- **回放**：从保存的完整 SVG 文本按标签边界派生最多 120 个递增前缀（`replayPrefixes`），
-  用 `LiveSvg` 逐帧喂入重现绘制过程，支持播放/暂停/重播/拖动进度/显示源码，不额外存帧。
-- **历史持久化**：`history.js` 把原图 File、预处理结果和所有 attempt 存 IndexedDB
-  （`unlimited-image-to-svg-history`），刷新页面自动恢复，可继续「再生成一次」、回放、复制、下载。
-  设置项仍存 localStorage。IndexedDB 不可用时退化为纯内存，不影响使用。
+- **回放**：`replayPrefixes` 只在 `<defs>` 外的**可见图形标签**（path/rect/circle/text/use…）处切帧，
+  并把完整 `<defs>` 折进第一帧，避免 Unlimited-SVG 先输出几十个渐变/`<stop>` 标签导致回放前几十步
+  全白屏。最多 120 帧，播放间隔按帧数自适应（约 7 秒总时长），支持播放/暂停/重播/拖动进度/显示源码。
 - **上传交互**：隐藏原生 `<input type="file">` 的「选择文件」按钮，工具栏「添加图片」和空状态虚线框
-  都触发同一个隐藏 input，并保留整页拖拽。
+  都触发同一个隐藏 input，并保留整页拖拽；虚线框内说明文字显式 `white-space: normal` 防止溢出。
 
 ## 图像预处理为什么不用 canvas drawImage
 

@@ -1,13 +1,12 @@
-// IndexedDB-backed history for the SVG workbench.
+// IndexedDB-backed archive of finished SVG generations.
 //
-// Each item (original File + prepared 2048x2048 input + all attempts, including
-// the full SVG text) is stored as a single record so a page refresh restores
-// the exact workspace. IndexedDB is used instead of localStorage because a
-// prepared PNG data URL plus several 6-10 KB SVGs per item easily exceeds the
-// ~5 MB localStorage quota.
+// History is deliberately separate from the transient workspace: each record
+// is one finished attempt (input thumbnail + SVG + params + usage), so a page
+// refresh restores the archive without putting images back into the workspace
+// where "batch generate" would regenerate them.
 //
-// If IndexedDB is unavailable (private mode / blocked storage), every function
-// resolves to a harmless no-op so the workbench still works in-memory.
+// Old workspace-shaped rows (with an `attempts` array) are migrated into flat
+// attempt records on load, so results saved by earlier versions survive.
 
 const DB_NAME = 'unlimited-svg-image-to-svg-history'
 const DB_VERSION = 1
@@ -69,31 +68,55 @@ function tx(db, mode, fn) {
   })
 }
 
-// Strip the runtime-only Blob URL; the original File is stored separately.
-export function serializeItem(item) {
-  return {
-    id: item.id,
-    name: item.name,
-    size: item.size,
-    createdAt: item.createdAt || Date.now(),
-    file: item.file || null,
-    prepared: item.prepared || null,
-    attempts: item.attempts || [],
-  }
-}
-
 export async function loadHistory() {
   const db = await openDb()
   if (!db) return []
   const rows = await tx(db, 'readonly', (store) => store.getAll())
   if (!Array.isArray(rows)) return []
-  return rows.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+  const records = []
+  let migrated = false
+  for (const row of rows) {
+    if (!row || !row.id) continue
+    if (row.recordType === 'attempt') {
+      records.push(row)
+    } else if (Array.isArray(row.attempts)) {
+      migrated = true
+      const inputMeta = row.prepared
+        ? `输入 ${row.prepared.width}×${row.prepared.height}（原图 ${row.prepared.sourceWidth}×${row.prepared.sourceHeight}）`
+        : ''
+      for (const a of row.attempts) {
+        if (!a || (!a.svg && !a.content)) continue
+        records.push({
+          recordType: 'attempt',
+          id: a.id || `${row.id}-${a.seq || 0}`,
+          at: a.at || row.createdAt || Date.now(),
+          name: row.name || 'image',
+          seq: a.seq || 1,
+          thumb: row.thumb || '',
+          inputMeta,
+          svg: a.svg || '',
+          content: a.content || '',
+          model: a.model || '',
+          params: a.params || {},
+          usage: a.usage || null,
+          elapsedMs: a.elapsedMs || 0,
+        })
+      }
+    }
+  }
+  if (migrated) {
+    await tx(db, 'readwrite', (store) => {
+      store.clear()
+      for (const r of records) store.put(r)
+    })
+  }
+  return records.sort((a, b) => (b.at || 0) - (a.at || 0))
 }
 
-export async function saveItem(item) {
+export async function saveRecord(record) {
   const db = await openDb()
   if (!db) return false
-  const ok = await tx(db, 'readwrite', (store) => store.put(serializeItem(item)))
+  const ok = await tx(db, 'readwrite', (store) => store.put({ ...record, recordType: 'attempt' }))
   return ok !== null
 }
 

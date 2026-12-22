@@ -106,6 +106,11 @@ class ApplySourcesTests(unittest.TestCase):
         self.assertEqual(backend["id"], "unlimited-svg-backends-library")
         self.assertEqual(backend["format"], "library")
 
+    def test_default_base_uses_proxy(self):
+        module = load_module("apply_sources_proxy", "scripts/apply_sources.py")
+        self.assertTrue(module.DEFAULT_BASE.startswith("https://gh-proxy.com/"))
+        self.assertIn("raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main", module.DEFAULT_BASE)
+
     def test_detect_format(self):
         module = load_module("apply_sources_detect", "scripts/apply_sources.py")
         self.assertEqual(module.detect_format({}, "auto"), "gallery")
