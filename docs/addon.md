@@ -27,6 +27,8 @@ UI 源码用 TypeScript（`.ts` / `.tsx`）。`npm run typecheck` 跑 `tsc --noE
 
 该组件库不是 npm 包，而是宿主前端 `core/http/react-ui` 内置组件，通过运行时注入的 `sdk.ui` 提供（SDK 版本 2，manifest 声明 `ui.sdk: {min:2, max:2}`）。和 `sdk.React` 同一机制——插件 bundle 不能 `import React`，同理不能 `import LocalAI UI`。
 
+**关于 `ui/sdk.d.ts`**：它不是上游发布的官方类型包，而是本插件按 `SDK_VERSION = 2` 自维护的一份类型声明，仅覆盖本页面用到的 SDK 与 `sdk.ui.*` 组件签名，用于 `npm run typecheck`。上游 `core/http/react-ui` 为纯 JS/JSX，未随包提供 `.d.ts`（SDK 2 暴露的是受控白名单接口，随宿主版本走，并非面向外部生态的公共组件库）。因此若上游把 SDK 升到 3 或调整组件 props，需同步核对并更新这一份声明；`npm run typecheck` 校验的是本插件与这份声明的一致性，不代表上游运行时契约的类型保证。
+
 页面所有标准控件都走 `sdk.ui.*`，不再自拼 HTML 控件与样式：
 
 | 用途 | 组件 |

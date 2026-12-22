@@ -2,6 +2,11 @@
 // `import React` in the bundle: `sdk.React` and `sdk.ui` are the host's own
 // React instance and component kit. See `core/http/react-ui/src/addons/sdk.js`
 // and `hostComponents.jsx` in the LocalAI source tree.
+//
+// Maintained by this add-on (not published upstream): the host front-end is
+// plain JS/JSX and ships no .d.ts. These declarations mirror SDK_VERSION = 2
+// for the surface this page uses; re-check them if the host bumps the SDK or
+// changes a component's props. See docs/addon.md.
 import type * as React from 'react'
 
 type Node = React.ReactNode
