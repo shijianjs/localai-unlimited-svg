@@ -89,7 +89,7 @@ export function createAddon(sdk: AddonSdk): Addon {
   // shell's look, themes, focus handling and responsive layout.
   const {
     Button, PageHeader, Section, Field, Select, TextInput,
-    Callout, StatusChip, EmptyState, TabSwitch, Modal, Code, Actions, Text,
+    Callout, StatusChip, EmptyState, TabSwitch, Code, Actions, Text,
   } = sdk.ui
   const notify = sdk.notify || { info() {}, success() {}, warning() {}, error() {} }
 
@@ -389,8 +389,12 @@ export function createAddon(sdk: AddonSdk): Addon {
   }
 
   // Detail modal: four tabs. Each tab owns its action buttons, so the header
-  // only carries the tab switcher and close. The host's Modal supplies the
-  // scrim, focus trap, Escape and motion.
+  // only carries the tab switcher and close. The shell is drawn here rather
+  // than with sdk.ui.Modal because the host's Modal caps width at 720px
+  // (`wide` = min(720px, 100%)) and portals to document.body, outside the
+  // add-on's CSS scope — too small for side-by-side SVG comparison. All inner
+  // controls (Button / TabSwitch / Code / Actions / EmptyState / Text) are
+  // still the host's sdk.ui components.
   function DetailModal({ itemName, attempt, onClose }: {
     itemName: string; attempt: Attempt; onClose(): void
   }) {
@@ -400,6 +404,12 @@ export function createAddon(sdk: AddonSdk): Addon {
     const originalUrl = attempt.thumb || preparedUrl
     const originalName = originalFilename(itemName)
 
+    useEffect(() => {
+      const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+      document.addEventListener('keydown', onKey, true)
+      return () => document.removeEventListener('keydown', onKey, true)
+    }, [onClose])
+
     const tabs: Array<{ id: DetailTab; label: string }> = [
       { id: 'preview', label: '预览' },
       { id: 'compare', label: '对比' },
@@ -408,12 +418,8 @@ export function createAddon(sdk: AddonSdk): Addon {
     ]
 
     return (
-      <Modal onClose={onClose} maxWidth="1200px" ariaLabel={`${itemName} · T${attempt.seq}`}>
-        {/* sdk.ui.Modal portals into document.body, outside the add-on root
-            that carries data-addon. The host scopes this stylesheet to
-            :where([data-addon="image-to-svg"]), so wrap the portal content in
-            a matching marker for the layout rules below to apply. */}
-        <div data-addon="image-to-svg">
+      <div className="svgwb-modal" role="dialog" aria-modal="true" aria-label={`${itemName} · T${attempt.seq}`} onClick={onClose}>
+        <div className="svgwb-modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="svgwb-detail">
           <div className="svgwb-detail-head">
             <span className="svgwb-name">{itemName} · T{attempt.seq}</span>
@@ -488,7 +494,7 @@ export function createAddon(sdk: AddonSdk): Addon {
           </div>
         </div>
         </div>
-      </Modal>
+      </div>
     )
   }
 

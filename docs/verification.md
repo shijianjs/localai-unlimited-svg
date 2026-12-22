@@ -208,3 +208,12 @@
   真实 GPU 后端生成 SVG、官方组件 class 全部命中、参数 tooltip、详情四 tab 各自按钮、
   对比两栏 `327px 327px` 图片 305×305、源码 `ao-kit-code`、回放舞台 670×520、Escape 关闭弹窗），
   `errors: []`；恢复 compose 认证开关后页面仍正常（generation 10 保留）。
+
+## 页头间距与宽详情弹窗（2026-12-22）
+
+- 用户反馈两点：① 改用 `sdk.ui.PageHeader` 后「生成参数」标题与简介又贴在一起；② 详情弹窗对比两栏图片反而比卡片预览小，希望弹窗变宽变大。
+- 根因 ①：宿主 `src/components/addons/addons.css:16` 中 `.ao-page .page-header { margin-bottom: 0 }`（为贴紧核心页 tab 条），`PageHeader` 后紧跟 `Section` 无间距。修复：`.svgwb > .ao-kit-section { margin-top: 18px }`。
+- 根因 ②：`sdk.ui.Modal` 的 `maxWidth` 仅用于 `parseInt > 600` 判断 `wide`，`wide` 固定 `min(720px, 100%)`（`components.css:430`），`maxWidth="1200px"` 无效；且 portal 到 `document.body` 脱离 add-on CSS 作用域（`:where([data-addon="image-to-svg"])`），无法从插件侧加宽 `.dk-dialog`。宿主 `SideSheet` 的 `large`（1080px）未暴露给 `sdk.ui`。
+- 修复：详情弹窗外壳改自绘（`.svgwb-modal` 遮罩 + `.svgwb-modal-box` `min(1280px,96vw)` + Escape 监听），内部控件仍全部 `sdk.ui.*`（Button/TabSwitch/Code/Actions/EmptyState/Text）。
+- 上游类型声明需求核实：`mudler/LocalAI` 目前没有针对 addon SDK TypeScript `.d.ts` 的 issue，`core/http/react-ui` 全为 JS/JSX，未随包提供类型定义；本仓库 `ui/sdk.d.ts` 自维护 `HostUI` 类型。
+- 验证：`npm run typecheck` + `npm run build` 通过，zip 安装 generation 11；Playwright `check_v6.mjs` 全流程通过——页头到参数区 gap=18px、弹窗 1280×825、对比两栏 `614px 614px` 图片 592×592、源码 `ao-kit-code`、回放舞台 1244×520、Escape 关闭、`errors: []`；恢复 compose 认证开关后页面正常。

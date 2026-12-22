@@ -36,6 +36,13 @@
   border: 0;
 }
 
+/* The host's `.ao-page .page-header` zeroes its bottom margin so it hugs the
+   tab strip on core pages. Here the header is followed by a titled settings
+   section, so give that section breathing room. */
+.svgwb > .ao-kit-section {
+  margin-top: 18px;
+}
+
 /* Hover/focus tooltip for parameter hints (the host kit has no tooltip). */
 .svgwb-info {
   position: relative;
@@ -331,14 +338,39 @@
 }
 
 /* ---- Detail dialog -------------------------------------------------------
-   sdk.ui.Modal portals into document.body, so these rules are scoped to
-   `.svgwb-detail` rather than `.svgwb` (which is not an ancestor here). */
+   The shell is drawn inside `.svgwb` (wide, see below) because the host's
+   sdk.ui.Modal caps at 720px and portals outside this CSS scope. All inner
+   controls still come from sdk.ui. */
+
+.svgwb-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.svgwb-modal-box {
+  width: min(1280px, 96vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--dk-card, #ffffff);
+  color: var(--dk-text, #1f2328);
+  border-radius: var(--dk-radius-2, 10px);
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
 
 .svgwb-detail {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  color: var(--dk-text, #1f2328);
+  padding: 16px 18px;
+  min-height: 0;
 }
 
 .svgwb-detail-head {
@@ -365,6 +397,9 @@
 }
 
 .svgwb-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;

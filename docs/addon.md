@@ -36,12 +36,11 @@ UI 源码用 TypeScript（`.ts` / `.tsx`）。`npm run typecheck` 跑 `tsc --noE
 | 参数区、字段标签、下拉与数字输入 | `Section`、`Field`、`Select`、`TextInput` |
 | 错误提示 | `Callout`（`tone="error" role="alert"`） |
 | 工作区/历史与详情四 tab | `TabSwitch` |
-| 详情弹窗（复用宿主的遮罩、焦点、Escape、动效） | `Modal` |
 | 源码块、操作按钮组、空状态、流式状态、说明文字 | `Code`、`Actions`、`EmptyState`、`StatusChip`、`Text` |
 
-`style.css` 只保留宿主组件库没有覆盖的部分：栅格/卡片布局、SVG 预览与流式宿主、回放舞台、对比双栏，以及参数旁 hover/focus 的 `ⓘ` 提示气泡（宿主无 tooltip 原语）。所有颜色/圆角/字号仍用 `--dk-*` 主题令牌。
+`style.css` 只保留宿主组件库没有覆盖的部分：栅格/卡片布局、SVG 预览与流式宿主、回放舞台、对比双栏、参数旁 hover/focus 的 `ⓘ` 提示气泡（宿主无 tooltip 原语），以及宽详情弹窗外壳。所有颜色/圆角/字号仍用 `--dk-*` 主题令牌。
 
-**portal 作用域注意**：`sdk.ui.Modal` 用 `createPortal` 把内容渲染到 `document.body`，脱离了带 `data-addon="image-to-svg"` 的 add-on 根容器；而宿主会把 add-on 的 CSS 作用域化为 `:where([data-addon="image-to-svg"]) ...`。因此详情弹窗内容外层要再包一个 `<div data-addon="image-to-svg">`，私有布局样式才会命中（无 JS 副作用，该属性仅作 CSS 作用域标记）。
+**详情弹窗容器为何自绘**：`sdk.ui.Modal` 的 `maxWidth` 只用于 `parseInt(...) > 600` 判断是否 `wide`，而 `wide` 写死 `min(720px, 100%)`，传 `1200px` 仍是 720px；对比两栏各 327px、图片 305px，比卡片预览还小。并且 `Modal` 用 `createPortal` 渲染到 `document.body`，脱离带 `data-addon="image-to-svg"` 的根容器，宿主作用域化的 CSS `:where([data-addon="image-to-svg"]) ...` 够不到 `.dk-dialog`，无法从插件侧加宽。所以详情弹窗外壳（遮罩/Escape/1280px 宽盒）自绘，内部控件仍全部用 `sdk.ui.*`。另注：宿主 `.ao-page .page-header { margin-bottom: 0 }` 会让 `PageHeader` 紧贴后续 `Section`，故给首块 Section 补 `margin-top: 18px`。
 
 打包结果：`dist/addons/image-to-svg-0.1.0-linux-amd64.zip`（不提交，构建产生）。
 
