@@ -14,7 +14,9 @@
 # consumer GPU matrix. GGML_CUDA_NO_VMM=ON is set by build-grpc-server.sh so the
 # build needs no libcuda.so driver stub.
 
+# Global ARGs must be declared before the first FROM to be usable in FROM lines.
 ARG CUDA_DEVEL=nvidia/cuda:12.8-devel-ubuntu24.04
+ARG CUDA_RUNTIME=nvidia/cuda:12.8-runtime-ubuntu24.04
 FROM ${CUDA_DEVEL} AS builder
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -47,7 +49,6 @@ RUN mkdir -p /work/repo/backend && \
 # plus only the three CUDA runtime shared libraries libggml-cuda.so needs.
 # Copying the whole CUDA toolkit bloated the image to ~9.7 GB; ldd shows these
 # three .so.12 files are enough (~830 MB).
-ARG CUDA_RUNTIME=nvidia/cuda:12.8-runtime-ubuntu24.04
 FROM ${CUDA_RUNTIME}
 
 ARG DEBIAN_FRONTEND=noninteractive
