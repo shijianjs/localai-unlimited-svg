@@ -15,8 +15,8 @@
 # build needs no libcuda.so driver stub.
 
 # Global ARGs must be declared before the first FROM to be usable in FROM lines.
-ARG CUDA_DEVEL=nvidia/cuda:12.8-devel-ubuntu24.04
-ARG CUDA_RUNTIME=nvidia/cuda:12.8-runtime-ubuntu24.04
+ARG CUDA_DEVEL=nvidia/cuda:12.8.2-devel-ubuntu24.04
+ARG CUDA_RUNTIME=nvidia/cuda:12.8.2-runtime-ubuntu24.04
 FROM ${CUDA_DEVEL} AS builder
 
 ARG DEBIAN_FRONTEND=noninteractive
