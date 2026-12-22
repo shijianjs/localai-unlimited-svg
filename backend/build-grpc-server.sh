@@ -117,6 +117,13 @@ if [ "$GGML_CUDA" = "ON" ]; then
   # forces a link against libcuda.so, which is not present at build time.
   # NO_VMM uses ordinary cudaMalloc instead; still full GPU inference.
   CMAKE_EXTRA+=("-DGGML_CUDA_NO_VMM=ON")
+  # llama.cpp defaults GGML_CUDA_NCCL=ON. The CI base image
+  # (nvidia/cuda:*-devel) ships libnccl-dev, so CMake links libnccl.so.2 into
+  # libggml-cuda.so, but our FROM scratch runtime cannot satisfy NCCL's
+  # transitive dependencies -> libggml-cuda.so fails to load and the backend
+  # dies before "system info". Single-GPU inference never uses NCCL anyway;
+  # disabling it matches the known-good local build and drops ~374 MB.
+  CMAKE_EXTRA+=("-DGGML_CUDA_NCCL=OFF")
 fi
 
 mkdir -p build

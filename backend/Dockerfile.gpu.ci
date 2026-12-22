@@ -48,8 +48,10 @@ RUN mkdir -p /work/repo/backend && \
 # The build script's ldd pass collects every transitive shared library
 # (grpc/protobuf/absl + the three CUDA runtime .so.12 that libggml-cuda.so
 # needs) into dist/, so the image root is a flat, self-contained backend
-# directory. FROM scratch keeps the image minimal (~2.7 GB) and avoids
-# dragging an entire OS tree into /backends/<name>/.
+# directory. GGML_CUDA_NCCL=OFF avoids linking libnccl.so.2 (unused for
+# single-GPU inference, and its transitive deps are absent in scratch).
+# FROM scratch keeps the image minimal and avoids dragging an entire OS tree
+# into /backends/<name>/.
 FROM scratch
 COPY --from=builder /work/repo/backend/dist/ /
 COPY backend/run.sh /run.sh
