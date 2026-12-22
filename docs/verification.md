@@ -142,3 +142,29 @@
   1. `backend/Dockerfile.gpu.ci` 的 `ARG CUDA_RUNTIME` 必须声明在第一个 `FROM` 之前（BuildKit 只允许 `FROM` 引用全局 ARG，否则报 `base name (${CUDA_RUNTIME}) should not be blank`）→ commit `48e9964`。
   2. NVIDIA CUDA 12.8 只有带补丁号的 tag，`nvidia/cuda:12.8-runtime-ubuntu24.04` 不存在 → 改 `12.8.2-devel-ubuntu24.04` / `12.8.2-runtime-ubuntu24.04`（commit `58f8e7d`）。
 - 最终 run `51028721072` 的 cpu（5m1s）与 gpu 两 job 全部成功；`docker manifest inspect` 确认 `ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu`（amd64 压缩 61.2MB）与 `:latest-gpu-nvidia-cuda-12`（amd64 压缩 2771.2MB，瘦身生效）均可匿名拉取。
+
+## flat run.sh 布局 + 南大镜像安装（2026-12-22）
+
+- 后端 OCI 镜像改为 flat `run.sh` 布局（`FROM scratch` + `dist/` 平铺到 `/` + `/run.sh`），符合 LocalAI
+  「已安装」后端契约（`run.sh --addr <addr>`）；`build-grpc-server.sh` 用 `ldd` 递归收集所有非 glibc 核心依赖。
+- 后端 gallery/library 主 URI 指向 `oci://ghcr.nju.edu.cn/shijianjs/localai-unlimited-svg:...`（南大镜像），
+  `oci://ghcr.io/shijianjs/...` 作 mirror。实测 `ghcr.io` CDN ~7.6 KB/s 且容器内不可达，`ghcr.nju.edu.cn`
+  完整缓存同一 digest、免 token、3–6 MB/s、容器内可达。
+- CI run `51047357314` 发布新 flat 镜像；`tests/test_registry.py` 11 项通过，含 mirror 与避免 `amd` 子串测试。
+- 本地从南大源安装 CPU（31.1 MiB / 75 文件）与 GPU（1.0 GiB / 82 文件）成功，进入 `/backends/` 与「已安装」列表。
+
+## CI GPU 镜像 EOF 根因：GGML_CUDA_NCCL（2026-12-22）
+
+- 现象：从 `/backends` 安装体系加载 CI full GPU 镜像时，模型加载在 `srv params_parse: paged serving:
+  parallel is not set, using 8 slots` 后进程被信号杀死（`exitCode=-1`），报 `rpc error: code = Unavailable
+  desc = error reading from server: EOF`。
+- 二分定位：完全相同的二进制走 `EXTERNAL_GRPC_BACKENDS` 挂载 known-good `dist-gpu` → HTTP 200 / 57569 chars
+  SVG（GPU 推理正常）；走 CI full GPU 镜像 → EOF。差异唯一在 `libggml-cuda.so`：CI 版（92435744 B）链接了
+  `libnccl.so.2`（374 MB），本地成功版（92343416 B）没有 NCCL 依赖。
+- 根因：llama.cpp `ggml/CMakeLists.txt` 中 `option(GGML_CUDA_NCCL ... ON)` 默认开启，CI base 镜像
+  `nvidia/cuda:12.8.2-devel-ubuntu24.04` 自带 `libnccl-dev`，CMake 自动找到并链入 `libggml-cuda.so`；
+  但 `FROM scratch` 运行时不含 NCCL 的传递依赖，`libggml-cuda.so` 加载失败，进程在 `system info` 前崩溃。
+- 修复：`build-grpc-server.sh` 在 `GGML_CUDA=ON` 时显式加 `-DGGML_CUDA_NCCL=OFF`（单卡推理不用 NCCL，
+  与 known-good 本地构建一致，并缩小镜像 ~374 MB），同步更新 `Dockerfile.gpu.ci` 注释；commit `926f5b5`。
+- 另一注意点：`/backends/<name>/metadata` 的 `alias: unlimited-svg` 决定 meta 名能否解析到 concrete；
+  手动 `cp` 覆盖目录会丢 metadata 导致 `backend not found: unlimited-svg`，应通过官方安装 API 重装以恢复 metadata。
