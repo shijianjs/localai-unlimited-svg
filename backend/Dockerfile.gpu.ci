@@ -1,0 +1,69 @@
+# Self-contained CUDA 12 backend image build for GitHub Actions.
+#
+# Unlike Dockerfile.gpu (which reuses locally cached builder images for fast
+# mainland-China iteration), this file pulls only public base images and uses
+# the LocalAI source passed via --build-context localai=... so CI is reproducible.
+#
+# Usage (from repo root):
+#   docker build -f backend/Dockerfile.gpu.ci \
+#     --build-context localai=/path/to/LocalAI \
+#     -t ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64 .
+#
+# CUDA_ARCHITECTURES defaults to sm_86 (RTX 3080 Ti used for local verification).
+# Override with -e/--build-arg CUDA_ARCHITECTURES="75;80;86;89;90" for a wider
+# consumer GPU matrix. GGML_CUDA_NO_VMM=ON is set by build-grpc-server.sh so the
+# build needs no libcuda.so driver stub.
+
+ARG CUDA_DEVEL=nvidia/cuda:12.8-devel-ubuntu24.04
+FROM ${CUDA_DEVEL} AS builder
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG CUDA_ARCHITECTURES=86
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential cmake git ca-certificates curl patch pkg-config \
+      protobuf-compiler protobuf-compiler-grpc libprotobuf-dev libgrpc++-dev libgrpc-dev libjpeg-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /work
+
+# LocalAI's llama-cpp recipe (Makefile + prepare.sh + its patches) pins
+# llama.cpp to 467be7e. Its CUDA image ships libnvidia-ml.so.1 without the
+# header, so supply the minimal NVML declarations for bf16 brand detection.
+COPY --from=localai backend/cpp/llama-cpp /work/localai/backend/cpp/llama-cpp
+COPY --from=localai backend/backend.proto /work/localai/backend/backend.proto
+COPY backend/cuda/nvml.h /usr/local/cuda/include/nvml.h
+COPY backend/patches/ /patches/
+COPY backend/cache/ /work/repo/backend/cache/
+COPY backend/build-grpc-server.sh /build.sh
+
+RUN mkdir -p /work/repo/backend && \
+    mv /build.sh /work/repo/backend/build-grpc-server.sh && \
+    cp -r /patches /work/repo/backend/ && \
+    LOCALAI_SRC=/work/localai GGML_CUDA=ON CUDA_ARCHITECTURES="$CUDA_ARCHITECTURES" JOBS=4 \
+      bash /work/repo/backend/build-grpc-server.sh
+
+# Runtime: ubuntu 24.04 + the grpc/protobuf libs the wrapper links against,
+# plus only the three CUDA runtime shared libraries libggml-cuda.so needs.
+# Copying the whole CUDA toolkit bloated the image to ~9.7 GB; ldd shows these
+# three .so.12 files are enough (~830 MB).
+ARG CUDA_RUNTIME=nvidia/cuda:12.8-runtime-ubuntu24.04
+FROM ${CUDA_RUNTIME}
+
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libprotobuf32t64 libgrpc++1.51t64 libgrpc29t64 libjpeg-turbo8 \
+      libcares2 libre2-10 libabsl20220623t64 libgomp1 libssl3t64 \
+      ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /work/repo/backend/dist/ /opt/unlimited-svg/
+COPY --from=builder /usr/local/cuda/targets/x86_64-linux/lib/libcudart.so.12 /opt/unlimited-svg/
+COPY --from=builder /usr/local/cuda/targets/x86_64-linux/lib/libcublas.so.12 /opt/unlimited-svg/
+COPY --from=builder /usr/local/cuda/targets/x86_64-linux/lib/libcublasLt.so.12 /opt/unlimited-svg/
+# nvidia's runtime base already sets LD_LIBRARY_PATH to its CUDA libs; keep it.
+ENV LD_LIBRARY_PATH=/opt/unlimited-svg:/usr/local/cuda/targets/x86_64-linux/lib
+
+RUN printf '#!/bin/sh\nexec /opt/unlimited-svg/grpc-server "$@"\n' > /grpc-server \
+    && chmod +x /grpc-server
+ENTRYPOINT ["/grpc-server"]

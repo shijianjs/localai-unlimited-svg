@@ -21,3 +21,6 @@ venv/
 /models/weights/
 /models/cache/
 /tmp/
+
+# IDE local state
+/.idea/

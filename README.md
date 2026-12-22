@@ -14,9 +14,9 @@
 
 | 层 | 本仓库产物 | LocalAI 机制 | 状态 |
 | --- | --- | --- | --- |
-| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | CPU/GPU 双镜像均已编译，本地真实推理均通过（GPU 已验证） |
-| 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，模型源已加载，模型可调用 |
-| UI 插件（图片转 SVG） | `image-to-svg` add-on（工作区/历史双 tab、传图、调参、批量、流式预览、回放） | add-on UI + `sdk.core.fetch` | 已安装并跑通；真实后端已接通，刷新不丢历史 |
+| 推理引擎 | patched llama.cpp `grpc-server` 的 OCI 镜像 | 后端 gallery / `EXTERNAL_GRPC_BACKENDS` | CPU/GPU 双镜像均已编译，本地真实推理均通过（GPU 已验证）；后端注册表含 meta + CPU + CUDA 12 三条，CI 可发布到 ghcr.io |
+| 模型注册表 | gallery + library 双格式的模型/后端条目 | `/api/library/sources` | 已生成，模型源与后端源均已加载，模型可调用 |
+| UI 插件（图片转 SVG） | `image-to-svg` add-on（工作区/历史双 tab、传图、调参、批量、流式预览、回放、原图对比/源码/原图下载/添加到工作区） | add-on UI + `sdk.core.fetch` | 已安装并跑通；真实后端已接通，刷新不丢历史 |
 
 ## 为什么需要补丁
 
@@ -77,6 +77,8 @@ add-on 的设计、请求形态、图像预处理和已验证边界见 `docs/add
 - **流式预览**：`/v1/chat/completions` 用 `stream: true`，增量 SVG 采用官方 demo 的 SAX 式构建器逐段绘制（O(新增字节)），不每个 chunk 全量重解析。
 - **生成回放**：从保存的 SVG 文本按可见图形标签派生帧序列（跳过 `<defs>` 避免开头白屏），可播放/暂停/拖动进度查看绘制过程，无需额外存帧。
 - **上传交互**：隐藏原生「选择文件」按钮，工具栏按钮与空状态虚线框都可点选或拖拽图片。
+- **官方布局**：去掉自造白卡片，复用宿主的 `.page` 背景与宽度，模型选择与采样参数放在同一块；回放画布占满舞台不裁切，生成时宽度不闪烁。
+- **历史增强**：历史卡片支持「添加到工作区」（隔几天用新参数重跑）、「原图下载」；详情页可左右对比原图与生成的 SVG、或直接预览 SVG 源码。
 
 端到端验证（真实图 → 真实 patched 后端 → SVG）：
 

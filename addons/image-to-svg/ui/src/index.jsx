@@ -1,5 +1,5 @@
 import { prepareImage } from './prepare-image.js'
-import { extractSvg, svgDataUrl, svgFilename, downloadText, copyText } from './svg.js'
+import { extractSvg, svgDataUrl, svgFilename, downloadText, downloadBlob, originalFilename, copyText } from './svg.js'
 import { loadHistory, saveRecord, deleteHistoryItem, clearHistory } from './history.js'
 import { LiveSvg, replayPrefixes } from './replay.js'
 
@@ -213,7 +213,7 @@ export function createAddon(sdk) {
               <AttemptCard
                 key={attempt.id}
                 attempt={attempt}
-                onView={(a) => onView(item.name, a)}
+                onView={(a) => onView(item.name, a, item)}
                 onCopy={onCopy}
                 onDownload={(a) => onDownload(item.name, a)}
                 onReplay={(a) => onReplay(item.name, a)}
@@ -227,7 +227,7 @@ export function createAddon(sdk) {
 
   // History tab card: one archived finished attempt. Read-only with respect to
   // generation — it never feeds back into the workspace or batch generate.
-  function HistoryCard({ record, onView, onCopy, onDownload, onReplay, onDelete }) {
+  function HistoryCard({ record, onView, onCopy, onDownload, onDownloadOriginal, onReplay, onAddToWorkspace, onDelete }) {
     return (
       <article className="svgwb-hcard">
         <div className="svgwb-hcard-top">
@@ -247,9 +247,11 @@ export function createAddon(sdk) {
           usage={record.usage}
           actions={(
             <Fragment>
+              <button type="button" onClick={() => onAddToWorkspace(record)} disabled={!record.file && !record.prepared}>添加到工作区</button>
+              {record.file && <button type="button" onClick={() => onDownloadOriginal(record)}>原图下载</button>}
               {record.svg && <button type="button" onClick={() => onReplay(record.name, record)}>回放</button>}
               {record.svg && <button type="button" onClick={() => onCopy(record.svg)}>复制</button>}
-              {record.svg && <button type="button" onClick={() => onDownload(record.name, record)}>下载</button>}
+              {record.svg && <button type="button" onClick={() => onDownload(record.name, record)}>下载 SVG</button>}
               <button type="button" onClick={() => onView(record.name, record)}>详情</button>
               <button type="button" className="svgwb-danger" onClick={() => onDelete(record.id)}>删除</button>
             </Fragment>
@@ -268,12 +270,18 @@ export function createAddon(sdk) {
 
   function DetailModal({ itemName, attempt, onReplay, onClose }) {
     const p = attempt.params || {}
+    const [showSource, setShowSource] = useState(false)
+    const [compare, setCompare] = useState(true)
+    const originalUrl = attempt.thumb || (attempt.prepared && attempt.prepared.dataUrl) || ''
+    const preparedUrl = attempt.prepared && attempt.prepared.dataUrl ? attempt.prepared.dataUrl : ''
     return (
       <div className="svgwb-modal" role="dialog" aria-modal="true" onClick={onClose}>
         <div className="svgwb-modal-box" onClick={(e) => e.stopPropagation()}>
           <div className="svgwb-modal-head">
             <span className="svgwb-name">{itemName} · T{attempt.seq}</span>
             <span className="svgwb-attempt-actions">
+              {originalUrl && <button type="button" onClick={() => setCompare((c) => !c)}>{compare ? '隐藏原图' : '对比原图'}</button>}
+              <button type="button" onClick={() => setShowSource((s) => !s)}>{showSource ? '隐藏源码' : '预览源码'}</button>
               {attempt.svg && <button type="button" onClick={() => { onClose(); onReplay() }}>回放</button>}
               <button type="button" onClick={() => copyInline(attempt.svg)}>复制</button>
               <button type="button" onClick={() => downloadText(svgFilename(itemName, attempt.seq), attempt.svg)}>下载</button>
@@ -291,7 +299,22 @@ export function createAddon(sdk) {
             {attempt.at && <span><b>时间</b> {formatTime(attempt.at)}</span>}
           </div>
           <div className="svgwb-modal-body">
-            <img src={svgDataUrl(attempt.svg)} alt={`T${attempt.seq}`} />
+            {showSource ? (
+              <pre className="svgwb-detail-source">{attempt.svg || attempt.content || '(空)'}</pre>
+            ) : compare && originalUrl ? (
+              <div className="svgwb-compare">
+                <div className="svgwb-compare-pane">
+                  <div className="svgwb-compare-label">原图{preparedUrl && preparedUrl !== originalUrl ? '（预处理输入）' : ''}</div>
+                  <img src={preparedUrl || originalUrl} alt="原图" />
+                </div>
+                <div className="svgwb-compare-pane">
+                  <div className="svgwb-compare-label">生成的 SVG</div>
+                  <img src={svgDataUrl(attempt.svg)} alt={`T${attempt.seq}`} />
+                </div>
+              </div>
+            ) : (
+              <img src={svgDataUrl(attempt.svg)} alt={`T${attempt.seq}`} />
+            )}
           </div>
         </div>
       </div>
@@ -542,6 +565,7 @@ export function createAddon(sdk) {
             id: uid(),
             name: file.name || 'image',
             size: file.size,
+            file,
             createdAt: Date.now(),
             previewUrl,
             thumb: '',
@@ -579,6 +603,8 @@ export function createAddon(sdk) {
         name: item.name,
         seq: attempt.seq,
         thumb: item.thumb || '',
+        file: item.file || null,
+        prepared: item.prepared || null,
         inputMeta: inputMeta(item.prepared),
         svg: attempt.svg || '',
         content: attempt.content || '',
@@ -805,8 +831,45 @@ export function createAddon(sdk) {
       downloadText(svgFilename(itemName, attempt.seq), attempt.svg)
     }
 
-    function viewAttempt(itemName, attempt) {
-      setViewing({ itemName, attempt })
+    function downloadOriginal(record) {
+      if (!record.file) return
+      downloadBlob(originalFilename(record.name), record.file)
+    }
+
+    // Bring a historical input back into the workspace so it can be regenerated
+    // with fresh settings. Prefer the original File (re-prepared identically);
+    // fall back to the stored prepared input if the File was not available.
+    function addToWorkspace(record) {
+      if (busy) return
+      if (record.file) {
+        addFiles([record.file])
+        notify.success('已添加到工作区')
+        return
+      }
+      if (!record.prepared) return
+      setTab('work')
+      setItems((prev) => [{
+        id: uid(),
+        name: record.name || 'image',
+        size: 0,
+        file: null,
+        createdAt: Date.now(),
+        previewUrl: record.thumb || record.prepared.dataUrl,
+        thumb: record.thumb || '',
+        prepared: record.prepared,
+        status: 'ready',
+        error: '',
+        attempts: [],
+        live: null,
+      }, ...prev])
+      notify.success('已添加到工作区')
+    }
+
+    function viewAttempt(itemName, attempt, item) {
+      const enriched = item
+        ? { ...attempt, thumb: item.thumb || '', prepared: item.prepared || null }
+        : attempt
+      setViewing({ itemName, attempt: enriched })
     }
 
     function replayAttempt(itemName, attempt) {
@@ -855,14 +918,19 @@ export function createAddon(sdk) {
             e.target.value = ''
           }}
         />
-        <header className="svgwb-head">
+        <header className="svgwb-head page-header">
           <div>
-            <h1>图片转 SVG</h1>
-            <p>上传图片，按 2048×2048 灰底输入调用 Unlimited-SVG，流式预览 SVG 生成过程并支持回放。同一张图可反复生成，也可一次批量跑多张；完成的 SVG 自动归档到「历史」，刷新不丢。</p>
+            <h1 className="page-title">图片转 SVG</h1>
+            <p className="page-header__supporting">上传图片，按 2048×2048 灰底输入调用 Unlimited-SVG，流式预览 SVG 生成过程并支持回放。同一张图可反复生成，也可一次批量跑多张；完成的 SVG 自动归档到「历史」，刷新不丢。</p>
           </div>
-          <div className="svgwb-head-actions">
-            <label>
-              <span>模型</span>
+        </header>
+
+        {globalError && <div className="svgwb-error">{globalError}</div>}
+
+        <section className="svgwb-settings">
+          <label className="svgwb-model-field">
+            <span>模型</span>
+            <span className="svgwb-model-row">
               <select
                 value={settings.model}
                 onChange={(e) => updateSetting('model', e.target.value)}
@@ -871,16 +939,11 @@ export function createAddon(sdk) {
                 {modelOptions.length === 0 && <option value={DEFAULT_MODEL}>{DEFAULT_MODEL}</option>}
                 {modelOptions.map((id) => <option key={id} value={id}>{id}</option>)}
               </select>
-            </label>
-            <button type="button" onClick={loadModels} disabled={loadingModels || busy}>
-              {loadingModels ? '读取中…' : '刷新模型'}
-            </button>
-          </div>
-        </header>
-
-        {globalError && <div className="svgwb-error">{globalError}</div>}
-
-        <section className="svgwb-settings">
+              <button type="button" onClick={loadModels} disabled={loadingModels || busy}>
+                {loadingModels ? '读取中…' : '刷新'}
+              </button>
+            </span>
+          </label>
           <ParamField
             name="temperature" label="temperature" step="0.05" min="0" max="2"
             value={settings.temperature} onChange={(v) => updateSetting('temperature', v)} disabled={busy}
@@ -993,7 +1056,9 @@ export function createAddon(sdk) {
                     onView={viewAttempt}
                     onCopy={copyInline}
                     onDownload={downloadSvg}
+                    onDownloadOriginal={downloadOriginal}
                     onReplay={replayAttempt}
+                    onAddToWorkspace={addToWorkspace}
                     onDelete={deleteHistoryRecord}
                   />
                 ))}

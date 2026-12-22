@@ -93,6 +93,8 @@ export async function loadHistory() {
           name: row.name || 'image',
           seq: a.seq || 1,
           thumb: row.thumb || '',
+          file: row.file || null,
+          prepared: row.prepared || null,
           inputMeta,
           svg: a.svg || '',
           content: a.content || '',

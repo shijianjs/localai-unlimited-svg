@@ -1,12 +1,13 @@
+/* The host already renders add-on pages inside `.page ao-page` (transparent
+   background, page gutter, width cap). We only supply content styles here —
+   no white card, no second max-width, no re-centering — so this page lines up
+   with Studio and fills the available width. */
 .svgwb {
   color: var(--dk-text, #1f2328);
-  background: var(--dk-card, #ffffff);
   font-family: var(--dk-font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
   font-size: var(--dk-text-15, 15px);
   line-height: 1.5;
-  padding: var(--dk-space-6, 24px);
-  max-width: 1400px;
-  margin: 0 auto;
+  width: 100%;
   box-sizing: border-box;
 }
 
@@ -54,28 +55,26 @@
 
 .svgwb-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 16px;
+  gap: var(--dk-space-6, 24px);
+  flex-wrap: wrap;
 }
 
 .svgwb-head h1 {
-  margin: 0 0 4px;
-  font-size: 24px;
-  line-height: 1.25;
+  margin: 0;
 }
 
 .svgwb-head p {
   margin: 0;
   color: var(--dk-muted, #656d76);
-  max-width: 760px;
+  max-width: 64ch;
 }
 
 .svgwb-head-actions {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--dk-space-2, 8px);
   flex-shrink: 0;
 }
 
@@ -129,6 +128,26 @@
 
 .svgwb-settings input[type="number"] {
   width: 116px;
+}
+
+.svgwb-model-field {
+  flex: 1 1 240px;
+}
+
+.svgwb-model-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.svgwb-model-row select {
+  flex: 1;
+  max-width: none;
+  min-width: 0;
+}
+
+.svgwb-model-row button {
+  padding: 6px 10px;
 }
 
 /* Hover/focus tooltip for parameter hints. */
@@ -326,12 +345,16 @@
 
 .svgwb-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 16px;
   align-items: start;
+  /* Stable track sizing prevents width jitter while streaming content grows. */
+  grid-auto-columns: minmax(0, 1fr);
 }
 
-.svgwb-card {
+.svgwb-card,
+.svgwb-hcard {
+  min-width: 0;
   border: 1px solid var(--dk-edge, #d0d7de);
   border-radius: var(--dk-radius-2, 10px);
   background: var(--dk-card, #ffffff);
@@ -447,6 +470,7 @@
 }
 
 .svgwb-attempt {
+  min-width: 0;
   border: 1px solid var(--dk-edge, #d0d7de);
   border-radius: var(--dk-radius-1, 6px);
   background: var(--dk-card, #ffffff);
@@ -458,6 +482,8 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .svgwb-seq {
@@ -488,6 +514,8 @@
   margin: 0;
   padding: 8px;
   max-height: 260px;
+  max-width: 100%;
+  min-width: 0;
   overflow: auto;
   background: var(--dk-inset, #f6f8fa);
   border-radius: var(--dk-radius-1, 6px);
@@ -545,6 +573,55 @@
   object-fit: contain;
 }
 
+/* Side-by-side original / generated SVG comparison in the detail modal. */
+.svgwb-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  align-items: start;
+}
+
+.svgwb-compare-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  background: var(--dk-inset, #f6f8fa);
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 6px);
+  padding: 10px;
+}
+
+.svgwb-compare-label {
+  color: var(--dk-muted, #656d76);
+  font-size: var(--dk-text-12, 12px);
+  font-weight: 600;
+}
+
+.svgwb-compare-pane img {
+  display: block;
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: var(--dk-radius-1, 6px);
+}
+
+.svgwb-detail-source {
+  margin: 0;
+  align-self: stretch;
+  max-height: 72vh;
+  overflow: auto;
+  padding: 10px 12px;
+  background: var(--dk-inset, #f6f8fa);
+  border-radius: var(--dk-radius-1, 6px);
+  font-family: var(--dk-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .svgwb-detail-info {
   display: flex;
   flex-wrap: wrap;
@@ -592,6 +669,14 @@
   height: 100%;
 }
 
+/* An inline <svg> with a viewBox scales to contain inside its box via
+   preserveAspectRatio (set by LiveSvg). Keep the box itself bounded so a
+   wide/tall viewBox never overflows and gets clipped. */
+.svgwb-live-host svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+
 .svgwb-live-caption {
   color: var(--dk-muted, #656d76);
   font-size: var(--dk-text-12, 12px);
@@ -613,11 +698,12 @@
 }
 
 .svgwb-replay-stage {
-  flex: 1;
-  min-height: 300px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  flex: none;
+  /* Unlimited-SVG emits a 1024x1024 square. A tall, bounded stage lets the
+     whole square show at a readable size, centered by preserveAspectRatio. */
+  height: min(68vh, 620px);
+  max-width: 100%;
   background: #ffffff;
   border: 1px solid var(--dk-edge, #d0d7de);
   border-radius: var(--dk-radius-1, 6px);
@@ -625,8 +711,11 @@
 }
 
 .svgwb-replay-stage .svgwb-live-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  min-height: 300px;
+  min-height: 0;
   border: 0;
   border-radius: 0;
 }

@@ -69,6 +69,20 @@ docker build \
 本地 demo 的 CUDA 构建脚本在 `S:\workspace\software\unlimited-svg-local\scripts\build_llama.ps1`，
 其 `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86` 与这里的思路一致。
 
+### CI 发布镜像
+
+`backend/Dockerfile.gpu.ci` 是给 GitHub Actions 用的自包含 CUDA 12 构建（只拉公开的
+`nvidia/cuda:12.8-*` 基础镜像，不依赖本地缓存的 builder）。`.github/workflows/backend.yml`
+在打 `v*` tag 或手动触发时，分别用 `Dockerfile`（CPU）和 `Dockerfile.gpu.ci`（GPU）
+构建并推送到 ghcr.io：
+
+- `ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64`
+- `ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64`
+
+这两个标签正是 `backends/dist/*.yaml` 里声明的 OCI 镜像，所以发布后别人可以直接从
+LocalAI 后端列表安装（meta backend 按宿主能力自动选 CPU 或 CUDA 12）。`CUDA_ARCHITECTURES`
+默认 `86`（RTX 3080 Ti），可在 workflow_dispatch 或构建时改成 `"75;80;86;89;90"` 覆盖更多卡。
+
 ## 挂载到 LocalAI
 
 编出来的 gRPC server 通过外部后端机制挂进 LocalAI，不用做 gallery：
@@ -78,4 +92,5 @@ local-ai --external-grpc-backends "unlimited-svg:/path/to/grpc-server"
 ```
 
 或者做成 OCI 镜像后在 backend gallery 里声明 `uri: oci://...`。
-后者才是可分发形态，但试水阶段前者更快。
+`EXTERNAL_GRPC_BACKENDS` 在模型加载时优先于 gallery URI，因此本地挂载 patched server 与
+注册 `unlimited-svg-backends` 源可以共存：列表里能看到引擎，实际推理仍走本地挂载。

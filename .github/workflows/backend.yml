@@ -1,0 +1,82 @@
+name: Publish backend images
+
+# Builds the patched llama.cpp gRPC backend (CPU and CUDA 12) as OCI images
+# and pushes them to ghcr.io so the backend gallery / library entries resolve
+# for anyone, not just local EXTERNAL_GRPC_BACKENDS mounts.
+#
+# Trigger on tags (v*) or manually. The generated backends/dist/*.yaml point
+# at these exact tags:
+#   ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64
+#   ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io/shijianjs/localai-unlimited-svg
+  # LocalAI commit whose backend/cpp/llama-cpp/Makefile pins llama.cpp 467be7e.
+  LOCALAI_REF: 97877746fbe93e227b2028aeca41c519d7752ec8
+  CUDA_ARCHITECTURES: '86'
+
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout LocalAI build context
+        uses: actions/checkout@v4
+        with:
+          repository: mudler/LocalAI
+          ref: ${{ env.LOCALAI_REF }}
+          path: localai-src
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push CPU backend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          build-contexts: |
+            localai=localai-src
+          push: true
+          tags: ${{ env.REGISTRY }}:latest-cpu-amd64
+
+  gpu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout LocalAI build context
+        uses: actions/checkout@v4
+        with:
+          repository: mudler/LocalAI
+          ref: ${{ env.LOCALAI_REF }}
+          path: localai-src
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push CUDA 12 backend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile.gpu.ci
+          build-contexts: |
+            localai=localai-src
+          build-args: |
+            CUDA_ARCHITECTURES=${{ env.CUDA_ARCHITECTURES }}
+          push: true
+          tags: ${{ env.REGISTRY }}:latest-gpu-nvidia-cuda-12-amd64

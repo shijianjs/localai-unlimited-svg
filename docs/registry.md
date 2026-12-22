@@ -15,7 +15,7 @@ python -m unittest discover -s tests -v
 ```text
 models/dist/gallery.yaml       # gallery 格式，3 条量化模型
 models/dist/library.yaml       # library 格式，3 条量化模型
-backends/dist/gallery.yaml     # meta + concrete 两条后端
+backends/dist/gallery.yaml     # meta + CPU + CUDA 12 三条后端
 backends/dist/library.yaml     # 同上的 library 格式
 ```
 
@@ -29,17 +29,26 @@ backends/dist/library.yaml     # 同上的 library 格式
 
 ### 后端条目要点
 
-gallery 分两条：
+gallery 分三条，和官方 `llama-cpp` 的结构一致（meta + 按 capability 分流的 concrete）：
 
-1. `unlimited-svg`：meta backend，只有 `capabilities.default = unlimited-svg-cpu`，供模型配置里的别名解析。
-2. `unlimited-svg-cpu`：实际 OCI 镜像。
+1. `unlimited-svg`：meta backend，没有 `uri`，用 `capabilities` 把宿主能力映射到具体镜像：
+   `default → unlimited-svg-cpu`、`nvidia / nvidia-cuda-12 → unlimited-svg-cuda12`。
+   `alias: unlimited-svg` 让两条 concrete 归到同一别名下，模型配置里的 `backend: unlimited-svg` 才能解析。
+2. `unlimited-svg-cpu`：CPU concrete，`uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64`。
+3. `unlimited-svg-cuda12`：CUDA 12 concrete，`uri: oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12-amd64`，
+   tags 带 `gpu / CUDA / nvidia`，这样 `IsBackendCompatible` 只在 NVIDIA 宿主上展示它。
 
-library 用 `catalog.Release` 形状表达同样的两条。CPU 镜像没有 digest，标 `mutable: true`。
+library 用 `catalog.Release` 形状表达同样的三条。两条 concrete 都没有 digest，标 `mutable: true`；
+`backendTagPattern` 要求 `uri`/`artifact` 用 `:latest-*` 标签，LocalAI 才会当作 release channel 读取。
 
-默认镜像 `ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64` 是占位符，本探索项目尚未发布镜像。要指向自己构建的镜像：
+默认镜像由 `.github/workflows/backend.yml` 在打 `v*` tag（或手动触发）时构建并推送到 ghcr.io，
+因此注册 backend 源后别人也能从后端列表直接安装，不必本地编译。要指向自己构建的镜像：
 
 ```bash
-python backends/generate.py --image ghcr.io/<you>/<repo>:latest-cpu-amd64
+python backends/generate.py \
+  --cpu-image ghcr.io/<you>/<repo>:latest-cpu-amd64 \
+  --gpu-image ghcr.io/<you>/<repo>:latest-gpu-nvidia-cuda-12-amd64
+# --image 仍是 --cpu-image 的别名，向后兼容
 ```
 
 ## 挂载到 LocalAI
@@ -80,4 +89,6 @@ GET /api/library/sources
 local-ai --external-grpc-backends "unlimited-svg:/path/to/grpc-server"
 ```
 
-第二种方式下不要注册 backend gallery，使用 `--no-backends`。
+第二种方式下 `EXTERNAL_GRPC_BACKENDS` 在模型加载时优先于 gallery URI，
+所以本地挂载 patched server 时仍可注册 backend 源让列表显示本引擎（不会覆盖本地挂载），
+也可用 `--no-backends` 完全不注册。

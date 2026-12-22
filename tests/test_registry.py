@@ -60,36 +60,62 @@ class ModelRegistryTests(unittest.TestCase):
 
 
 class BackendRegistryTests(unittest.TestCase):
-    def test_gallery_has_meta_and_concrete_backend(self):
+    EXPECT_CAPABILITIES = {
+        "default": "unlimited-svg-cpu",
+        "nvidia": "unlimited-svg-cuda12",
+        "nvidia-cuda-12": "unlimited-svg-cuda12",
+    }
+
+    def test_gallery_has_meta_cpu_and_gpu_backends(self):
         entries = load_yaml("backends/dist/gallery.yaml")
-        self.assertEqual(len(entries), 2)
-        meta, concrete = entries
+        self.assertEqual(len(entries), 3)
+        meta, cpu, gpu = entries
         self.assertEqual(meta["name"], "unlimited-svg")
-        self.assertEqual(meta["capabilities"], {"default": "unlimited-svg-cpu"})
+        self.assertEqual(meta["capabilities"], self.EXPECT_CAPABILITIES)
         self.assertNotIn("uri", meta)
-        self.assertEqual(concrete["name"], "unlimited-svg-cpu")
-        self.assertTrue(concrete["uri"].startswith("oci://"))
-        self.assertRegex(concrete["uri"], r":latest-[a-z0-9._-]+$")
+        self.assertEqual(cpu["name"], "unlimited-svg-cpu")
+        self.assertEqual(cpu["alias"], "unlimited-svg")
+        self.assertEqual(gpu["name"], "unlimited-svg-cuda12")
+        self.assertEqual(gpu["alias"], "unlimited-svg")
+        self.assertIn("CUDA", gpu["tags"])
+        for concrete in (cpu, gpu):
+            self.assertTrue(concrete["uri"].startswith("oci://ghcr.io/shijianjs/localai-unlimited-svg:"))
+            self.assertRegex(concrete["uri"], r":latest-[a-z0-9._-]+$")
+        self.assertNotEqual(cpu["uri"], gpu["uri"])
 
     def test_library_entries_are_valid_catalog_releases(self):
         entries = load_yaml("backends/dist/library.yaml")
-        self.assertEqual(len(entries), 2)
-        meta, concrete = entries
+        self.assertEqual(len(entries), 3)
+        meta, cpu, gpu = entries
         self.assertEqual(meta["kind"], "backend")
         self.assertEqual(meta["schemaVersion"], 1)
         self.assertNotIn("artifact", meta)
-        self.assertEqual(meta["capabilities"], {"default": "unlimited-svg-cpu"})
-        self.assertEqual(concrete["id"], "unlimited-svg-cpu")
-        self.assertTrue(concrete["artifact"].startswith("oci://"))
-        self.assertTrue(concrete["mutable"])
-        self.assertEqual(concrete["os"], "linux")
-        self.assertEqual(concrete["arch"], "amd64")
-        self.assertRegex(concrete["version"], r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z][a-z0-9.-]*)?$")
+        self.assertEqual(meta["capabilities"], self.EXPECT_CAPABILITIES)
+        for concrete in (cpu, gpu):
+            self.assertEqual(concrete["kind"], "backend")
+            self.assertEqual(concrete["alias"], "unlimited-svg")
+            self.assertTrue(concrete["artifact"].startswith("oci://"))
+            self.assertTrue(concrete["mutable"])
+            self.assertEqual(concrete["os"], "linux")
+            self.assertEqual(concrete["arch"], "amd64")
+            self.assertRegex(concrete["version"], r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z][a-z0-9.-]*)?$")
+        self.assertEqual(cpu["id"], "unlimited-svg-cpu")
+        self.assertEqual(gpu["id"], "unlimited-svg-cuda12")
 
     def test_generator_rejects_non_release_image_tag(self):
         module = load_module("backends_generate", "backends/generate.py")
         with self.assertRaises(SystemExit):
             module.validate_image("ghcr.io/shijianjs/localai-unlimited-svg:cpu")
+        with self.assertRaises(SystemExit):
+            module.validate_image("oci://ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu-amd64")
+
+    def test_generator_custom_images(self):
+        module = load_module("backends_generate_custom", "backends/generate.py")
+        cpu = "ghcr.io/example/usvg:latest-cpu-amd64"
+        gpu = "ghcr.io/example/usvg:latest-gpu-amd64"
+        gallery = module.gallery_entries(cpu, gpu)
+        self.assertEqual(gallery[1]["uri"], f"oci://{cpu}")
+        self.assertEqual(gallery[2]["uri"], f"oci://{gpu}")
 
 
 class ApplySourcesTests(unittest.TestCase):
