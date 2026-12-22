@@ -175,3 +175,16 @@
 - 另一注意点：`/backends/<name>/metadata` 的 `alias: unlimited-svg` 决定 meta 名能否解析到 concrete；
   手动 `cp` 覆盖目录或后台 gallery 刷新竞争会触发 `backend not found: unlimited-svg`，应通过官方安装 API
   重装以恢复 metadata。
+
+## GGML_NATIVE=OFF 最终验证（2026-12-22）
+
+- CI run `51069658743`（commit `7674cc1`）cpu（4m55s）/ gpu（~32m，GGML_NATIVE=OFF 编译更多运行时 CPU 变体）全绿；
+  `ghcr.io` 与 `ghcr.nju.edu.cn` 新 GPU manifest digest 一致 `sha256:99b85a54...`。
+- 南大新镜像 `libggml-cpu.so.1.2.0` = 1488352 B（与 known-good 完全一致，此前 CI 版 1684008 B），
+  `libggml-cuda.so.1.2.0` = 92463168 B，无 `libnccl.so.2`，81 文件 flat 布局。
+- 本地 `docker compose` 注释掉 `EXTERNAL_GRPC_BACKENDS`（无任何挂载），通过官方安装 API
+  `POST /api/backends/install/unlimited-svg-cuda12` 从南大镜像全新安装进 `/backends/unlimited-svg-cuda12`，
+  目录属主 `localai:localai`，`/api/backends` 的 `installedBackends=11` 含该后端。
+- 最终 E2E（`verify_e2e.py`）：**HTTP 200 in 53.9s，57569 chars SVG**，GPU 显存 9066 MiB（RTX 3080 Ti CUDA 推理），
+  `/backends/available` 主 URI `oci://ghcr.nju.edu.cn/...` + mirror `oci://ghcr.io/...`。
+  纯「已安装」后端路径端到端打通，无需任何本地编译或外部挂载。
