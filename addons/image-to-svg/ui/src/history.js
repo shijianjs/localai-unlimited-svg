@@ -9,7 +9,7 @@
 // If IndexedDB is unavailable (private mode / blocked storage), every function
 // resolves to a harmless no-op so the workbench still works in-memory.
 
-const DB_NAME = 'unlimited-svg-workbench-history'
+const DB_NAME = 'unlimited-svg-image-to-svg-history'
 const DB_VERSION = 1
 const STORE = 'items'
 

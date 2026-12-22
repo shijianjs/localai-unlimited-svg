@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Package the SVG Workbench add-on into the zip LocalAI uploads/installs.
+"""Package the Image to SVG add-on into the zip LocalAI uploads/installs.
 
 Expected build products:
-  addons/svg-workbench/dist/svg-workbench        Linux/amd64 executable
-  addons/svg-workbench/dist/ui/svg-workbench.js  browser ES module
-  addons/svg-workbench/dist/ui/svg-workbench.css
-  addons/svg-workbench/manifest.json
+  addons/image-to-svg/dist/image-to-svg        Linux/amd64 executable
+  addons/image-to-svg/dist/ui/image-to-svg.js  browser ES module
+  addons/image-to-svg/dist/ui/image-to-svg.css
+  addons/image-to-svg/manifest.json
 
 Output:
-  dist/addons/svg-workbench-<version>-linux-amd64.zip
+  dist/addons/image-to-svg-<version>-linux-amd64.zip
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDON = ROOT / "addons" / "svg-workbench"
+ADDON = ROOT / "addons" / "image-to-svg"
 OUT_DIR = ROOT / "dist" / "addons"
 
 

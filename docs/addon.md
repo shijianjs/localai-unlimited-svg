@@ -1,12 +1,12 @@
-# UI 层：SVG 工作台 add-on
+# UI 层：图片转 SVG add-on
 
 这一层验证 LocalAI 的 add-on UI 扩展点：插件页面不新增后端 API，直接用宿主提供的 `sdk.core.fetch` 调同源核心路由 `/v1/chat/completions`，拿到 SVG 文本后在浏览器里渲染。
 
 ## 产物
 
 ```text
-addons/svg-workbench/
-  manifest.json                 add-on 清单（UI page: workbench）
+addons/image-to-svg/
+  manifest.json                 add-on 清单（UI page: convert）
   main.go                       LocalAI 官方 idle 运行时
   Dockerfile                    构建 linux/amd64 可执行文件
   ui/src/index.jsx              页面：上传、调参、反复试验、批量、流式预览、回放、历史/预览/下载
@@ -17,7 +17,7 @@ addons/svg-workbench/
   ui/src/style.css              只用 --dk-* 主题变量
 ```
 
-打包结果：`dist/addons/svg-workbench-0.1.0-linux-amd64.zip`（不提交，构建产生）。
+打包结果：`dist/addons/image-to-svg-0.1.0-linux-amd64.zip`（不提交，构建产生）。
 
 ## 为什么是 UI-only + idle
 
@@ -65,7 +65,7 @@ LocalAI 的 add-on 契约要求每个 add-on 都有可执行文件，即使它�
 - **回放**：从保存的完整 SVG 文本按标签边界派生最多 120 个递增前缀（`replayPrefixes`），
   用 `LiveSvg` 逐帧喂入重现绘制过程，支持播放/暂停/重播/拖动进度/显示源码，不额外存帧。
 - **历史持久化**：`history.js` 把原图 File、预处理结果和所有 attempt 存 IndexedDB
-  （`unlimited-svg-workbench-history`），刷新页面自动恢复，可继续「再生成一次」、回放、复制、下载。
+  （`unlimited-image-to-svg-history`），刷新页面自动恢复，可继续「再生成一次」、回放、复制、下载。
   设置项仍存 localStorage。IndexedDB 不可用时退化为纯内存，不影响使用。
 - **上传交互**：隐藏原生 `<input type="file">` 的「选择文件」按钮，工具栏「添加图片」和空状态虚线框
   都触发同一个隐藏 input，并保留整页拖拽。
@@ -87,7 +87,7 @@ LocalAI 的 add-on 契约要求每个 add-on 都有可执行文件，即使它�
 
 ```bash
 # 1. 前端 bundle
-cd addons/svg-workbench/ui
+cd addons/image-to-svg/ui
 npm install
 node build.mjs
 
@@ -95,9 +95,9 @@ node build.mjs
 #    LocalAI 的 module path 没有 /v5 后缀，不能直接 require v5.2.0；
 #    Dockerfile 用命名构建上下文把本地 LocalAI 源码 replace 进容器。
 docker build --build-context localai=/path/to/LocalAI \
-  -f addons/svg-workbench/Dockerfile \
-  --output type=local,dest=addons/svg-workbench/dist \
-  addons/svg-workbench
+  -f addons/image-to-svg/Dockerfile \
+  --output type=local,dest=addons/image-to-svg/dist \
+  addons/image-to-svg
 
 # 3. 打包（写 zip-manifest.json，LocalAI 本地文件安装必需）
 python scripts/package_addon.py
@@ -116,10 +116,10 @@ python scripts/install_addon.py --url http://localhost:6547
 安装成功后宿主应显示：
 
 ```text
-id: svg-workbench
+id: image-to-svg
 state: running
 hasUI: true
-mainPage: /app/addons/svg-workbench/workbench
+mainPage: /app/addons/image-to-svg/convert
 ```
 
 ## 已验证的边界

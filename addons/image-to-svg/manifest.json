@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "image-to-svg",
+  "version": "0.1.0",
+  "executable": "image-to-svg",
+  "os": "linux",
+  "arch": "amd64",
+  "host": { "min": 1, "max": 1 },
+  "api": { "min": 2, "max": 2 },
+  "protocol": { "min": 1, "max": 1 },
+  "dataFormat": { "min": 1, "max": 1 },
+  "capabilities": {
+    "ui": {
+      "entry": "ui/image-to-svg.js",
+      "css": ["ui/image-to-svg.css"],
+      "sdk": { "min": 2, "max": 2 },
+      "pages": ["convert"],
+      "navigation": ["convert"],
+      "mainPage": "convert",
+      "title": {
+        "en": "Image to SVG",
+        "zh-CN": "图片转 SVG"
+      },
+      "description": {
+        "en": "Turn images into SVG with Unlimited-SVG: tune sampling, repeat trials, batch generate, stream live, replay and download the results.",
+        "zh-CN": "用 Unlimited-SVG 把图片转成 SVG，支持调参、反复试验、批量生成、流式预览、回放和下载。"
+      }
+    }
+  }
+}

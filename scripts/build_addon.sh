@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the SVG Workbench add-on: UI bundle, Linux/amd64 executable, zip.
+# Build the Image to SVG add-on: UI bundle, Linux/amd64 executable, zip.
 #
 # Usage (from this repository root):
 #   bash scripts/build_addon.sh
@@ -7,7 +7,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ADDON="$ROOT/addons/svg-workbench"
+ADDON="$ROOT/addons/image-to-svg"
 LOCALAI_SRC="${LOCALAI_SRC:-S:/workspace/github/mudler/LocalAI}"
 PYTHON="${PYTHON:-python}"
 

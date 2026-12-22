@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Builds the Linux/amd64 executable of the SVG Workbench add-on.
+# Builds the Linux/amd64 executable of the Image to SVG add-on.
 #
 # The add-on imports only LocalAI's official add-on SDK (idle/protocol), but
 # LocalAI's module path has no /v5 suffix while its tags are v5.x, so a plain
@@ -11,9 +11,9 @@
 #
 # Usage (from the repository root):
 #   docker build --build-context localai=/path/to/LocalAI \
-#     -f addons/svg-workbench/Dockerfile \
-#     --output type=local,dest=addons/svg-workbench/dist \
-#     addons/svg-workbench
+#     -f addons/image-to-svg/Dockerfile \
+#     --output type=local,dest=addons/image-to-svg/dist \
+#     addons/image-to-svg
 
 FROM golang:1.26 AS build
 ARG GOPROXY=https://goproxy.cn,direct
@@ -27,7 +27,7 @@ RUN --mount=type=bind,from=localai,target=/localai,readonly \
 
 COPY main.go ./
 RUN --mount=type=bind,from=localai,target=/localai,readonly \
-    go build -trimpath -ldflags="-s -w" -o /out/svg-workbench .
+    go build -trimpath -ldflags="-s -w" -o /out/image-to-svg .
 
 FROM scratch
-COPY --from=build /out/svg-workbench /svg-workbench
+COPY --from=build /out/image-to-svg /image-to-svg

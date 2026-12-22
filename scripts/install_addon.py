@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload and enable the SVG Workbench add-on on a running LocalAI.
+"""Upload and enable the Image to SVG add-on on a running LocalAI.
 
 This uses LocalAI's local-file add-on install route, the same flow as the
 web UI's "Install from file":
@@ -7,11 +7,11 @@ web UI's "Install from file":
   POST /api/addons/files                     (multipart zip)
   POST /api/addons/host-grants/preview
   POST /api/addons/host-grants/install
-  POST /api/addons/apps/svg-workbench/start
+  POST /api/addons/apps/image-to-svg/start
 
 Usage:
     python scripts/install_addon.py --url http://localhost:6547
-    python scripts/install_addon.py --zip dist/addons/svg-workbench-0.1.0-linux-amd64.zip
+    python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.0-linux-amd64.zip
 
 With sign-in off, LocalAI may lock browser-side add-on grants. If the install
 is refused with no_auth, temporarily start LocalAI with
@@ -30,7 +30,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDON_ID = "svg-workbench"
+ADDON_ID = "image-to-svg"
 HEADERS = {
     "Sec-Fetch-Site": "same-origin",
     "Sec-Fetch-Mode": "cors",
@@ -162,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         "generation": generation,
     })
     print(f"[+] installed and enabled {zip_path.name} (generation {generation})")
-    print(f"    open http://localhost:6547/app/addons/{ADDON_ID}/workbench")
+    print(f"    open http://localhost:6547/app/addons/{ADDON_ID}/convert")
     return 0
 
 

@@ -1,4 +1,4 @@
-module github.com/shijianjs/localai-unlimited-svg/addons/svg-workbench
+module github.com/shijianjs/localai-unlimited-svg/addons/image-to-svg
 
 go 1.26.0
 

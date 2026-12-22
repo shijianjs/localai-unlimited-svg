@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Command svg-workbench is the executable of the SVG Workbench add-on.
+// Command image-to-svg is the executable of the Image to SVG add-on.
 //
 // The add-on has a UI and no tools. LocalAI still requires every add-on to
 // ship an executable, so this is the official idle runtime: it speaks the

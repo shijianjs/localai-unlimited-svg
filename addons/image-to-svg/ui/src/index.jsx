@@ -3,7 +3,7 @@ import { extractSvg, svgDataUrl, svgFilename, downloadText, copyText } from './s
 import { loadHistory, saveItem, deleteHistoryItem, clearHistory } from './history.js'
 import { LiveSvg, replayPrefixes } from './replay.js'
 
-const SETTINGS_KEY = 'unlimited-svg-workbench-settings-v1'
+const SETTINGS_KEY = 'unlimited-svg-image-to-svg-settings-v1'
 const DEFAULT_MODEL = 'unlimited-svg-q5_k_m'
 const DEFAULT_SETTINGS = {
   model: DEFAULT_MODEL,
@@ -717,7 +717,7 @@ export function createAddon(sdk) {
         />
         <header className="svgwb-head">
           <div>
-            <h1>SVG 工作台</h1>
+            <h1>图片转 SVG</h1>
             <p>上传图片，按 2048×2048 灰底输入调用 Unlimited-SVG，流式预览 SVG 生成过程并支持回放。同一张图可以反复生成，也可以一次批量跑多张；结果自动保存在浏览器本地，刷新页面不丢。</p>
           </div>
           <div className="svgwb-head-actions">
@@ -872,7 +872,7 @@ export function createAddon(sdk) {
   }
 
   function Component({ page }) {
-    if (page !== 'workbench') return null
+    if (page !== 'convert') return null
     return <App />
   }
 
