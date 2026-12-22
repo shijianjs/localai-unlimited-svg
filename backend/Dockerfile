@@ -39,21 +39,13 @@ RUN mkdir -p /work/repo/backend && \
     cp -r /patches /work/repo/backend/ && \
     LOCALAI_SRC=/work/localai bash /work/repo/backend/build-grpc-server.sh
 
-FROM ubuntu:24.04
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      libprotobuf32t64 libgrpc++1.51t64 libgrpc29t64 libjpeg-turbo8 \
-      libcares2 libre2-10 libabsl20220623t64 libgomp1 libssl3t64 \
-      ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-# The build installs a wrapper (grpc-server) plus the real ELF (grpc-server.bin)
-# and the llama.cpp shared libraries into backend/dist/. Copy the whole tree:
-# copying only the wrapper would leave a broken backend image.
-COPY --from=builder /work/repo/backend/dist/ /opt/unlimited-svg/
-ENV LD_LIBRARY_PATH=/opt/unlimited-svg
-
-# LocalAI backend images expect /grpc-server as the entrypoint. Forward to the
-# wrapper so it can still resolve its sibling binaries via dirname "$0".
-RUN printf '#!/bin/sh\nexec /opt/unlimited-svg/grpc-server "$@"\n' > /grpc-server \
-    && chmod +x /grpc-server
-ENTRYPOINT ["/grpc-server"]
+# LocalAI's OCI backend installer extracts the image root filesystem into
+# /backends/<name>/ and executes /backends/<name>/run.sh --addr <addr>.
+# So the image root must be a flat, self-contained backend directory: run.sh,
+# grpc-server.bin and every shared library (collected via ldd in the build
+# script) sit at /. FROM scratch keeps the image minimal and avoids dragging
+# an entire OS tree into /backends/<name>/.
+FROM scratch
+COPY --from=builder /work/repo/backend/dist/ /
+COPY backend/run.sh /run.sh
+ENTRYPOINT ["/run.sh"]

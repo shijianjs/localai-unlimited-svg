@@ -79,8 +79,15 @@ class BackendRegistryTests(unittest.TestCase):
         self.assertEqual(gpu["alias"], "unlimited-svg")
         self.assertIn("CUDA", gpu["tags"])
         for concrete in (cpu, gpu):
-            self.assertTrue(concrete["uri"].startswith("oci://ghcr.io/shijianjs/localai-unlimited-svg:"))
+            self.assertTrue(
+                concrete["uri"].startswith("oci://ghcr.nju.edu.cn/shijianjs/localai-unlimited-svg:"),
+                "primary URI must be the China-reachable NJU mirror",
+            )
             self.assertRegex(concrete["uri"], r":latest-[a-z0-9._-]+$")
+            self.assertEqual(len(concrete["mirrors"]), 1)
+            self.assertTrue(
+                concrete["mirrors"][0].startswith("oci://ghcr.io/shijianjs/localai-unlimited-svg:")
+            )
         self.assertNotEqual(cpu["uri"], gpu["uri"])
 
     def test_library_entries_are_valid_catalog_releases(self):
@@ -94,7 +101,11 @@ class BackendRegistryTests(unittest.TestCase):
         for concrete in (cpu, gpu):
             self.assertEqual(concrete["kind"], "backend")
             self.assertEqual(concrete["alias"], "unlimited-svg")
-            self.assertTrue(concrete["artifact"].startswith("oci://"))
+            self.assertTrue(concrete["artifact"].startswith("oci://ghcr.nju.edu.cn/"))
+            self.assertEqual(
+                concrete["mirrors"],
+                [concrete["artifact"].replace("oci://ghcr.nju.edu.cn/", "oci://ghcr.io/")],
+            )
             self.assertTrue(concrete["mutable"])
             self.assertEqual(concrete["os"], "linux")
             self.assertEqual(concrete["arch"], "amd64")
@@ -116,6 +127,17 @@ class BackendRegistryTests(unittest.TestCase):
         gallery = module.gallery_entries(cpu, gpu)
         self.assertEqual(gallery[1]["uri"], f"oci://{cpu}")
         self.assertEqual(gallery[2]["uri"], f"oci://{gpu}")
+        self.assertNotIn("mirrors", gallery[1])
+
+    def test_generator_mirrors(self):
+        module = load_module("backends_generate_mirrors", "backends/generate.py")
+        cpu = "ghcr.nju.edu.cn/example/usvg:latest-cpu"
+        gpu = "ghcr.nju.edu.cn/example/usvg:latest-gpu-nvidia-cuda-12"
+        gallery = module.gallery_entries(cpu, gpu, ["ghcr.io/example/usvg:latest-cpu"], None)
+        self.assertEqual(gallery[1]["mirrors"], ["oci://ghcr.io/example/usvg:latest-cpu"])
+        self.assertNotIn("mirrors", gallery[2])
+        library = module.library_entries(cpu, gpu, None, ["ghcr.io/example/usvg:latest-gpu-nvidia-cuda-12"])
+        self.assertEqual(library[2]["mirrors"], ["oci://ghcr.io/example/usvg:latest-gpu-nvidia-cuda-12"])
 
     def test_default_tags_avoid_amd_substring(self):
         module = load_module("backends_generate_tags", "backends/generate.py")

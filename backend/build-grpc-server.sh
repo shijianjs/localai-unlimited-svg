@@ -133,6 +133,39 @@ echo "==> 4/4 Install binary and shared libraries"
 # We are inside llama.cpp/build, so the CMake output directory is ./bin.
 cp bin/grpc-server "$OUT_DIR/grpc-server.bin"
 cp bin/*.so* "$OUT_DIR/"
+
+# LocalAI's OCI backend installer extracts the image root filesystem into
+# /backends/<name>/ and runs /backends/<name>/run.sh --addr <addr>. Nothing
+# from the image's /usr/lib is on the library search path after extraction, so
+# every transitive shared-library dependency must sit next to the binary.
+# Recursively resolve ldd dependencies and copy the non-core ones (glibc and
+# libstdc++ come from the LocalAI host container) into OUT_DIR.
+CORE_LIB='^(libc\.so|libm\.so|libpthread\.so|libdl\.so|librt\.so|ld-linux|libstdc\+\+\.so|libgcc_s\.so|libresolv\.so|libnsl\.so|linux-vdso)'
+# Resolve sibling libraries in OUT_DIR too, so ldd walks their dependencies.
+export LD_LIBRARY_PATH="$OUT_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+if [ "$GGML_CUDA" = "ON" ]; then
+  export LD_LIBRARY_PATH="/usr/local/cuda/targets/x86_64-linux/lib:$LD_LIBRARY_PATH"
+fi
+queue=("$OUT_DIR/grpc-server.bin")
+for f in "$OUT_DIR"/*.so*; do
+  if [ -f "$f" ]; then queue+=("$f"); fi
+done
+while [ "${#queue[@]}" -gt 0 ]; do
+  next=()
+  for f in "${queue[@]}"; do
+    for lib in $(ldd "$f" 2>/dev/null | awk '/=> \// {print $3} /^\s*\/.*\(0x/ {print $1}'); do
+      if [ ! -f "$lib" ]; then continue; fi
+      base="$(basename "$lib")"
+      if [[ "$base" =~ $CORE_LIB ]]; then continue; fi
+      if [ ! -e "$OUT_DIR/$base" ]; then
+        cp -L "$lib" "$OUT_DIR/$base"
+        next+=("$OUT_DIR/$base")
+      fi
+    done
+  done
+  queue=("${next[@]}")
+done
+
 cat > "$OUT_DIR/grpc-server" <<'EOF'
 #!/bin/sh
 # External-backend entry point: LocalAI executes this path directly. Keep the
@@ -142,6 +175,8 @@ DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 LD_LIBRARY_PATH="$DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   exec "$DIR/grpc-server.bin" "$@"
 EOF
-chmod +x "$OUT_DIR/grpc-server"
-ls -lh "$OUT_DIR/grpc-server" "$OUT_DIR/grpc-server.bin"
+cp "$OUT_DIR/grpc-server" "$OUT_DIR/run.sh"
+chmod +x "$OUT_DIR/grpc-server" "$OUT_DIR/run.sh"
+echo "==> Collected $(find "$OUT_DIR" -maxdepth 1 -name '*.so*' | wc -l) shared libraries into $OUT_DIR"
+ls -lh "$OUT_DIR/grpc-server" "$OUT_DIR/grpc-server.bin" "$OUT_DIR/run.sh"
 echo "Done: $OUT_DIR/grpc-server"

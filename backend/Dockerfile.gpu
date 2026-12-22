@@ -32,18 +32,14 @@ COPY backend/build-grpc-server.sh /work/repo/backend/build-grpc-server.sh
 RUN LOCALAI_SRC=/work/localai GGML_CUDA=ON CUDA_ARCHITECTURES=86 JOBS=4 \
       bash /work/repo/backend/build-grpc-server.sh
 
-# Runtime: start from the CPU runtime image (grpc/protobuf/absl libs present),
-# overwrite backend/dist with the CUDA build, and add only the three CUDA
-# runtime shared libraries that libggml-cuda.so links against.
-#
-# Copying the whole /usr/local/cuda tree (~5.6 GB) pulled in static archives,
-# nvvm, headers and unused math libs (cufft/cusparse/cusolver/curand/nvrtc).
-# ldd on grpc-server.bin and libggml-cuda.so shows the only CUDA dependencies
-# are libcudart.so.12, libcublas.so.12 and libcublasLt.so.12 (~830 MB).
-FROM localai-unlimited-svg:cpu AS runtime
-FROM runtime
-COPY --from=cuda /usr/local/cuda/targets/x86_64-linux/lib/libcudart.so.12 /opt/unlimited-svg/
-COPY --from=cuda /usr/local/cuda/targets/x86_64-linux/lib/libcublas.so.12 /opt/unlimited-svg/
-COPY --from=cuda /usr/local/cuda/targets/x86_64-linux/lib/libcublasLt.so.12 /opt/unlimited-svg/
-ENV LD_LIBRARY_PATH=/opt/unlimited-svg
-COPY --from=gpu-build /work/repo/backend/dist/ /opt/unlimited-svg/
+# Runtime: LocalAI's OCI backend installer extracts the image root filesystem
+# into /backends/<name>/ and executes /backends/<name>/run.sh --addr <addr>.
+# The build script's ldd pass collects every transitive shared library
+# (including the three CUDA runtime .so.12 files libggml-cuda.so needs) into
+# dist/, so the image root is a flat, self-contained backend directory.
+# FROM scratch keeps the image minimal and avoids dragging an OS tree into
+# /backends/<name>/.
+FROM scratch
+COPY --from=gpu-build /work/repo/backend/dist/ /
+COPY backend/run.sh /run.sh
+ENTRYPOINT ["/run.sh"]

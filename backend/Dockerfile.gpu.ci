@@ -14,9 +14,7 @@
 # consumer GPU matrix. GGML_CUDA_NO_VMM=ON is set by build-grpc-server.sh so the
 # build needs no libcuda.so driver stub.
 
-# Global ARGs must be declared before the first FROM to be usable in FROM lines.
 ARG CUDA_DEVEL=nvidia/cuda:12.8.2-devel-ubuntu24.04
-ARG CUDA_RUNTIME=nvidia/cuda:12.8.2-runtime-ubuntu24.04
 FROM ${CUDA_DEVEL} AS builder
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -45,26 +43,14 @@ RUN mkdir -p /work/repo/backend && \
     LOCALAI_SRC=/work/localai GGML_CUDA=ON CUDA_ARCHITECTURES="$CUDA_ARCHITECTURES" JOBS=4 \
       bash /work/repo/backend/build-grpc-server.sh
 
-# Runtime: ubuntu 24.04 + the grpc/protobuf libs the wrapper links against,
-# plus only the three CUDA runtime shared libraries libggml-cuda.so needs.
-# Copying the whole CUDA toolkit bloated the image to ~9.7 GB; ldd shows these
-# three .so.12 files are enough (~830 MB).
-FROM ${CUDA_RUNTIME}
-
-ARG DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      libprotobuf32t64 libgrpc++1.51t64 libgrpc29t64 libjpeg-turbo8 \
-      libcares2 libre2-10 libabsl20220623t64 libgomp1 libssl3t64 \
-      ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=builder /work/repo/backend/dist/ /opt/unlimited-svg/
-COPY --from=builder /usr/local/cuda/targets/x86_64-linux/lib/libcudart.so.12 /opt/unlimited-svg/
-COPY --from=builder /usr/local/cuda/targets/x86_64-linux/lib/libcublas.so.12 /opt/unlimited-svg/
-COPY --from=builder /usr/local/cuda/targets/x86_64-linux/lib/libcublasLt.so.12 /opt/unlimited-svg/
-# nvidia's runtime base already sets LD_LIBRARY_PATH to its CUDA libs; keep it.
-ENV LD_LIBRARY_PATH=/opt/unlimited-svg:/usr/local/cuda/targets/x86_64-linux/lib
-
-RUN printf '#!/bin/sh\nexec /opt/unlimited-svg/grpc-server "$@"\n' > /grpc-server \
-    && chmod +x /grpc-server
-ENTRYPOINT ["/grpc-server"]
+# LocalAI's OCI backend installer extracts the image root filesystem into
+# /backends/<name>/ and executes /backends/<name>/run.sh --addr <addr>.
+# The build script's ldd pass collects every transitive shared library
+# (grpc/protobuf/absl + the three CUDA runtime .so.12 that libggml-cuda.so
+# needs) into dist/, so the image root is a flat, self-contained backend
+# directory. FROM scratch keeps the image minimal (~2.7 GB) and avoids
+# dragging an entire OS tree into /backends/<name>/.
+FROM scratch
+COPY --from=builder /work/repo/backend/dist/ /
+COPY backend/run.sh /run.sh
+ENTRYPOINT ["/run.sh"]
