@@ -1,0 +1,109 @@
+---
+title: localai-unlimited-svg
+description: 'Turn images into SVG inside LocalAI with Unlimited-SVG: prebuilt Release binaries, one-click registry setup, streaming preview and replay.'
+hide_table_of_contents: true
+---
+
+import Link from '@docusaurus/Link';
+import styles from '@site/src/pages/index.module.css';
+
+<div className={styles.hero}>
+
+<img src="/img/logo.svg" alt="localai-unlimited-svg" width="112" />
+
+# localai-unlimited-svg
+
+**Unlimited-SVG in LocalAI** — a proper project connecting the inference engine, model registry and UI add-on layers, with prebuilt Release binaries and registry URLs. No local compilation required.
+
+<div className={styles.buttons}>
+  <Link className="button button--primary button--lg" to="/docs/user-guide/installation">
+    Get started
+  </Link>
+  <a className="button button--secondary button--lg" href="https://github.com/shijianjs/localai-unlimited-svg">
+    GitHub
+  </a>
+</div>
+
+</div>
+
+<section className={styles.section}>
+
+<div className={styles.inner}>
+
+## Three layers, one workflow
+
+<div className={styles.features}>
+
+<div className={styles.feature}>
+<h3>Inference engine</h3>
+<p>A patched llama.cpp <code>grpc-server</code> built by GitHub CI into CPU and CUDA 12 OCI images, installable straight from the LocalAI backends catalog. Main URI uses the NJU ghcr mirror for mainland China.</p>
+</div>
+
+<div className={styles.feature}>
+<h3>Model registry</h3>
+<p>Gallery and library indexes for the three Unlimited-SVG quantizations, with ModelScope file URIs pinned by sha256. One click in the add-on's Setup tab registers them as library sources.</p>
+</div>
+
+<div className={styles.feature}>
+<h3>Image to SVG add-on</h3>
+<p>Upload images, tune sampling, repeat trials, batch generate, stream live, replay the drawing, compare with the original and keep persistent history — in a native retained-mode UI with bilingual strings.</p>
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+<section className={styles.sectionTint}>
+
+<div className={styles.inner}>
+
+## Install from a Release, not from source
+
+```bash title="Registered as library sources (no local build)"
+# 1. Install the prebuilt add-on zip from the GitHub Release, or register
+#    releases/latest/download/addons-index.yaml as an addon library source.
+# 2. Open the add-on -> Setup tab -> Initialize now -> restart LocalAI.
+# 3. Backends -> Available -> install unlimited-svg-cuda12 or unlimited-svg-cpu.
+```
+
+Chinese locales default to mainland-China-reachable mirrors (gh-proxy, NJU ghcr, ModelScope); English locales use the canonical upstream addresses. See [Installation](/docs/user-guide/installation) for the full steps.
+
+</div>
+
+</section>
+
+<section className={styles.section}>
+
+<div className={styles.inner}>
+
+## Where to go next
+
+<div className={styles.steps}>
+
+<Link className={styles.step} to="/docs/intro">
+<strong>Introduction</strong>
+<span>What this project adds to LocalAI, in one page.</span>
+</Link>
+
+<Link className={styles.step} to="/docs/user-guide/installation">
+<strong>Installation</strong>
+<span>Release binary, registry URL, and one-click setup.</span>
+</Link>
+
+<Link className={styles.step} to="/docs/user-guide/using">
+<strong>Using the add-on</strong>
+<span>Workspace, parameters, streaming, replay and history.</span>
+</Link>
+
+<Link className={styles.step} to="/docs/development/architecture">
+<strong>Development guide</strong>
+<span>Three-layer architecture, patch rationale, build and release.</span>
+</Link>
+
+</div>
+
+</div>
+
+</section>

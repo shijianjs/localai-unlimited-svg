@@ -26,6 +26,7 @@ import settingsCss from '../settings/settings.css'
 import workspaceCss from '../workspace/workspace.css'
 import historyCss from '../history-view/history-view.css'
 import detailCss from '../detail/detail.css'
+import setupCss from '../setup/setup.css'
 
 /** All stylesheets of this add-on, in cascade order. */
 export function allSheets(): CSSStyleSheet[] {
@@ -35,5 +36,6 @@ export function allSheets(): CSSStyleSheet[] {
     sheetOf('workspace', workspaceCss),
     sheetOf('history', historyCss),
     sheetOf('detail', detailCss),
+    sheetOf('setup', setupCss),
   ]
 }

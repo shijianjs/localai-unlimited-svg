@@ -7,6 +7,8 @@
 // the resize below is a separable cubic convolution with Pillow's parameters
 // (a = -0.5, support 2, support scaled by max(1, in/out) when downscaling).
 
+import { t } from '../shared/i18n'
+
 const TARGET = 2048
 const PAD_COLOR = 127
 // Pillow's 8bpc resampler quantizes the normalized weights to 22-bit fixed
@@ -136,7 +138,7 @@ export async function prepareImage(file: File, size = TARGET): Promise<{ dataUrl
   try {
     const sw = bitmap.width
     const sh = bitmap.height
-    if (!sw || !sh) throw new Error('图片没有有效像素')
+    if (!sw || !sh) throw new Error(t('图片没有有效像素', 'Image has no valid pixels'))
 
     // White canvas first: drawing an image with alpha over it is the same as
     // PIL's flatten_alpha (transparent pixels become white).
@@ -144,7 +146,7 @@ export async function prepareImage(file: File, size = TARGET): Promise<{ dataUrl
     sourceCanvas.width = sw
     sourceCanvas.height = sh
     const sctx = sourceCanvas.getContext('2d', { willReadFrequently: true })!
-    if (!sctx) throw new Error('浏览器不支持 2D canvas')
+    if (!sctx) throw new Error(t('浏览器不支持 2D canvas', 'Browser does not support 2D canvas'))
     sctx.fillStyle = '#ffffff'
     sctx.fillRect(0, 0, sw, sh)
     sctx.drawImage(bitmap, 0, 0)
@@ -162,7 +164,7 @@ export async function prepareImage(file: File, size = TARGET): Promise<{ dataUrl
     outCanvas.width = size
     outCanvas.height = size
     const octx = outCanvas.getContext('2d')!
-    if (!octx) throw new Error('浏览器不支持 2D canvas')
+    if (!octx) throw new Error(t('浏览器不支持 2D canvas', 'Browser does not support 2D canvas'))
     octx.fillStyle = `rgb(${PAD_COLOR}, ${PAD_COLOR}, ${PAD_COLOR})`
     octx.fillRect(0, 0, size, size)
     // createImageData avoids TS 7's stricter ArrayBufferLike vs ImageDataArray

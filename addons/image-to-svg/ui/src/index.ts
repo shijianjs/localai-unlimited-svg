@@ -7,16 +7,20 @@
 // component kit are not used by the page itself.
 
 import 'iconify-icon'
-import { el, icon, infoTip, setText, setClass } from './shared/dom'
+import { el, icon, iconButton, infoTip, setText, setClass } from './shared/dom'
 import { defineTags } from './shared/tags'
 import { adopt, allSheets } from './shared/sheet'
+import { t, lang, switchLang } from './shared/i18n'
 import { SettingsBar } from './settings/settings'
 import { WorkspaceView } from './workspace/workspace'
 import { HistoryView } from './history-view/history-view'
 import { DetailModal } from './detail/detail'
+import { SetupView } from './setup/setup'
 import { prepareImage } from './domain/prepare-image'
 import { loadHistory, saveRecord, deleteHistoryItem, clearHistory } from './domain/history'
 import { extractSvg, svgFilename, downloadText, downloadBlob, originalFilename, copyText } from './domain/svg'
+import { detectFormat, desiredSources, staleSources } from './domain/sources'
+import type { SourceInfo, SourcePayload } from './domain/sources'
 import type { AddonSdk, Addon } from '../sdk'
 import type { Settings, SettingKey, Attempt, HistoryRecord, WorkItem, LiveState, RendererApi } from './types'
 
@@ -30,7 +34,7 @@ const DEFAULT_SETTINGS: Settings = {
   max_tokens: 16384,
 }
 
-type MainTab = 'work' | 'history'
+type MainTab = 'work' | 'history' | 'setup'
 type Notify = NonNullable<AddonSdk['notify']>
 
 function uid(): string {
@@ -81,6 +85,7 @@ class App {
   private readonly settingsBar: SettingsBar
   private readonly workspaceView: WorkspaceView
   private readonly historyView: HistoryView
+  private readonly setupView: SetupView
   private readonly detailModal: DetailModal
   private readonly liveRenderers = new Map<string, RendererApi>()
   private readonly previews = new Set<string>()
@@ -132,10 +137,17 @@ class App {
       onAddToWorkspace: (record) => this.addToWorkspace(record),
       onDelete: (id) => this.deleteHistoryRecord(id),
     })
+    this.setupView = new SetupView({
+      listSources: () => this.listSources(),
+      applySources: (base) => this.applySources(base),
+    })
     this.detailModal = new DetailModal({
       onClose: () => this.closeDetail(),
       onCopy: (svg) => { void this.copyInline(svg) },
     })
+
+    const langBtn = iconButton(lang() === 'zh' ? 'Switch to English' : '切换到中文',
+      'lucide:languages', () => switchLang(lang() === 'zh' ? 'en' : 'zh'))
 
     const root = el('ish-app', { class: 'ish-page',
       onDragOver: (e: Event) => e.preventDefault(),
@@ -145,15 +157,20 @@ class App {
       } },
       this.fileInput,
       el('ish-header', { class: 'ish-header' },
-        el('h1', { class: 'ish-header__title' }, '图片转 SVG'),
+        el('div', { class: 'ish-header__bar' },
+          el('h1', { class: 'ish-header__title' }, t('图片转 SVG', 'Image to SVG')),
+          langBtn),
         el('p', { class: 'ish-header__supporting' },
-          '上传图片，调用 Unlimited-SVG 生成 SVG，支持流式预览、回放与历史归档。',
-          infoTip('图片在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不外传；同一张图可反复生成，也可一次批量跑多张；生成的 SVG 自动归档到「历史」，刷新不丢。'))),
+          t('上传图片，调用 Unlimited-SVG 生成 SVG，支持流式预览、回放与历史归档。',
+            'Upload images and turn them into SVG with Unlimited-SVG: streaming preview, replay and history.'),
+          infoTip(t('图片在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不外传；同一张图可反复生成，也可一次批量跑多张；生成的 SVG 自动归档到「历史」，刷新不丢。',
+            'Images are preprocessed in the browser to a 2048×2048 gray-padded input per the official recipe; originals never leave the browser. Repeat trials on one image or batch several; finished SVGs are archived in History and survive reloads.')))),
       this.globalError,
       this.settingsBar.root,
       this.makeTabs(),
       this.workspaceView.root,
       this.historyView.root,
+      this.setupView.root,
       this.detailModal.root)
     this.shadow.append(root)
   }
@@ -189,6 +206,7 @@ class App {
     for (const [id, btn] of this.tabBtns) btn.setAttribute('aria-selected', String(id === this.tab))
     setClass(this.workspaceView.root, 'ish-hidden', this.tab !== 'work')
     setClass(this.historyView.root, 'ish-hidden', this.tab !== 'history')
+    setClass(this.setupView.root, 'ish-hidden', this.tab !== 'setup')
     this.workspaceView.setItems(this.items, this.busy, this.readyCount())
     this.historyView.setRecords(this.history)
   }
@@ -206,14 +224,20 @@ class App {
   }
 
   private makeTabs(): HTMLElement {
-    const strip = el('ish-tabs', { class: 'ish-tabs', role: 'tablist', 'aria-label': '工作视图' })
+    const strip = el('ish-tabs', { class: 'ish-tabs', role: 'tablist',
+      'aria-label': t('工作视图', 'Workspace views') })
     const tabs: Array<[MainTab, string, string]> = [
-      ['work', '工作区', 'lucide:images'],
-      ['history', '历史', 'lucide:clock'],
+      ['work', t('工作区', 'Work'), 'lucide:images'],
+      ['history', t('历史', 'History'), 'lucide:clock'],
+      ['setup', t('初始化', 'Setup'), 'lucide:plug-zap'],
     ]
     for (const [id, label, ico] of tabs) {
       const btn = el('button', { type: 'button', class: 'ish-tab', role: 'tab',
-        onClick: () => { this.tab = id; this.render() } }, icon(ico), label)
+        onClick: () => {
+          this.tab = id
+          this.render()
+          if (id === 'setup') void this.setupView.refresh()
+        } }, icon(ico), label)
       this.tabBtns.set(id, btn)
       strip.append(btn)
     }
@@ -248,16 +272,73 @@ class App {
         saveSettings(this.settings)
       }
     } catch (e) {
-      this.setGlobalError('读取模型列表失败：' + errMsg(e))
+      this.setGlobalError(t('读取模型列表失败：', 'Failed to load models: ') + errMsg(e))
     } finally {
       this.loadingModels = false
       this.render()
     }
   }
 
+  private async listSources(): Promise<SourceInfo[]> {
+    const res = await this.sdk.core.fetch('/api/library/sources')
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json() as { sources?: SourceInfo[] }
+    return Array.isArray(data?.sources) ? data.sources : []
+  }
+
+  /** Register the model + backend library sources, mirroring apply_sources.py. */
+  private async applySources(base: string): Promise<string[]> {
+    const existing = await this.listSources()
+    const map = new Map(existing.map((s) => [s.id, s]))
+    const fmt = detectFormat(existing, 'auto')
+    const steps: string[] = []
+    const wanted = desiredSources(fmt, base, true)
+    const stale = staleSources(fmt, base)
+    const call = async (method: string, path: string, body?: SourcePayload): Promise<void> => {
+      const res = await this.sdk.core.fetch(path, {
+        method,
+        ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+      })
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '')
+        throw new Error(`HTTP ${res.status}${detail ? ': ' + detail.slice(0, 300) : ''}`)
+      }
+    }
+    for (const src of stale) {
+      const cur = map.get(src.id)
+      if (cur?.enabled) {
+        await call('POST', `/api/library/sources/${src.id}/disable`)
+        steps.push(t(`停用旧源 ${src.id}`, `Disabled stale source ${src.id}`))
+      }
+    }
+    for (const src of wanted) {
+      const cur = map.get(src.id)
+      if (cur && cur.url !== src.url) {
+        await call('DELETE', `/api/library/sources/${src.id}`)
+        map.delete(src.id)
+      }
+      if (!map.has(src.id)) {
+        try {
+          await call('POST', '/api/library/sources', src)
+          steps.push(t(`已添加 ${src.id}`, `Added ${src.id}`))
+        } catch (e) {
+          if (!String(e).includes('409')) throw e
+          await call('POST', `/api/library/sources/${src.id}/enable`)
+          steps.push(t(`已启用 ${src.id}`, `Enabled ${src.id}`))
+        }
+      } else if (!cur?.enabled) {
+        await call('POST', `/api/library/sources/${src.id}/enable`)
+        steps.push(t(`已启用 ${src.id}`, `Enabled ${src.id}`))
+      } else {
+        steps.push(t(`${src.id} 已是最新`, `${src.id} already up to date`))
+      }
+    }
+    return steps
+  }
+
   private addFiles(list: FileList | File[] | null): void {
     const files = Array.from(list || []).filter((f) => f && String(f.type || '').startsWith('image/'))
-    if (!files.length) { this.notify.warning('请选择图片文件'); return }
+    if (!files.length) { this.notify.warning(t('请选择图片文件', 'Please choose image files')); return }
     this.tab = 'work'
     for (const file of files) {
       const item = this.newItem(file)
@@ -298,7 +379,7 @@ class App {
       this.patchItem(id, { prepared, thumb, status: 'ready', error: '' })
     } catch (e) {
       if (!this.mounted) return
-      this.patchItem(id, { status: 'error', error: '预处理失败：' + errMsg(e) })
+      this.patchItem(id, { status: 'error', error: t('预处理失败：', 'Preprocessing failed: ') + errMsg(e) })
     }
   }
 
@@ -370,7 +451,7 @@ class App {
   private async generateBatch(): Promise<void> {
     if (this.busy) return
     const ready = this.items.filter((it) => it.prepared)
-    if (!ready.length) { this.notify.warning('先添加至少一张已经预处理完成的图片'); return }
+    if (!ready.length) { this.notify.warning(t('先添加至少一张已经预处理完成的图片', 'Add at least one prepared image first')); return }
     const controller = new AbortController()
     this.startBusy(controller)
     try {
@@ -400,7 +481,7 @@ class App {
   }
 
   private async generateOne(item: WorkItem, controller: AbortController): Promise<void> {
-    if (!item.prepared) throw new Error('图片尚未完成预处理')
+    if (!item.prepared) throw new Error(t('图片尚未完成预处理', 'Image is not prepared yet'))
     const params = this.resolveParams()
     const started = performance.now()
     let text = ''
@@ -420,7 +501,7 @@ class App {
     } catch (e) {
       if (!this.mounted) return
       this.patchItem(item.id, { status: isAbort(e) ? 'ready' : 'error', live: null,
-        error: isAbort(e) ? '已取消本次生成' : errMsg(e) })
+        error: isAbort(e) ? t('已取消本次生成', 'Generation cancelled') : errMsg(e) })
       throw e
     } finally {
       clearInterval(timer)
@@ -478,7 +559,7 @@ class App {
     shouldUpdate: (now: number) => boolean,
   ): Promise<{ text: string; usage: Attempt['usage'] }> {
     const reader = res.body?.getReader()
-    if (!reader) throw new Error('浏览器不支持流式响应')
+    if (!reader) throw new Error(t('浏览器不支持流式响应', 'Streaming responses are not supported'))
     const decoder = new TextDecoder()
     let buffer = ''
     let text = ''
@@ -540,7 +621,7 @@ class App {
     }
     this.patchItem(item.id, {
       status: 'ready', live: null,
-      error: svg ? '' : '响应中没有找到 <svg>...</svg>，原始文本见下方。',
+      error: svg ? '' : t('响应中没有找到 <svg>...</svg>，原始文本见下方。', 'No <svg>...</svg> in the response; raw text below.'),
       attempts: [attempt, ...current.attempts],
     })
     if (svg) this.archiveAttempt(current, attempt)
@@ -561,12 +642,12 @@ class App {
 
   private inputMeta(prepared: WorkItem['prepared']): string {
     if (!prepared) return ''
-    return `输入 ${prepared.width}×${prepared.height}（原图 ${prepared.sourceWidth}×${prepared.sourceHeight}）`
+    return t(`输入 ${prepared.width}×${prepared.height}（原图 ${prepared.sourceWidth}×${prepared.sourceHeight}）`, `Input ${prepared.width}×${prepared.height} (source ${prepared.sourceWidth}×${prepared.sourceHeight})`)
   }
 
   private addToWorkspace(record: HistoryRecord): void {
     if (this.busy) return
-    if (record.file) { this.addFiles([record.file]); this.notify.success('已添加到工作区'); return }
+    if (record.file) { this.addFiles([record.file]); this.notify.success(t('已添加到工作区', 'Added to workspace')); return }
     if (!record.prepared) return
     this.tab = 'work'
     this.items = [{
@@ -575,7 +656,7 @@ class App {
       previewUrl: record.thumb || record.prepared.dataUrl, thumb: record.thumb || '',
       prepared: record.prepared, status: 'ready', error: '', attempts: [], live: null,
     }, ...this.items]
-    this.notify.success('已添加到工作区')
+    this.notify.success(t('已添加到工作区', 'Added to workspace'))
     this.render()
   }
 
@@ -596,8 +677,8 @@ class App {
 
   private async copyInline(svg: string): Promise<void> {
     if (!svg) return
-    try { await copyText(svg); this.notify.success('已复制 SVG') }
-    catch (e) { this.notify.error('复制失败：' + errMsg(e)) }
+    try { await copyText(svg); this.notify.success(t('已复制 SVG', 'SVG copied')) }
+    catch (e) { this.notify.error(t('复制失败：', 'Copy failed: ') + errMsg(e)) }
   }
 }
 

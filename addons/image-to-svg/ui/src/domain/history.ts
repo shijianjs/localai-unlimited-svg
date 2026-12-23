@@ -8,6 +8,7 @@
 // Old workspace-shaped rows (with an `attempts` array) are migrated into flat
 // attempt records on load, so results saved by earlier versions survive.
 
+import { t } from '../shared/i18n'
 import type { HistoryRecord } from '../types'
 
 const DB_NAME = 'unlimited-svg-image-to-svg-history'
@@ -88,7 +89,8 @@ export async function loadHistory(): Promise<HistoryRecord[]> {
     } else if (Array.isArray(row.attempts)) {
       migrated = true
       const inputMeta = row.prepared
-        ? `输入 ${row.prepared.width}×${row.prepared.height}（原图 ${row.prepared.sourceWidth}×${row.prepared.sourceHeight}）`
+        ? t(`输入 ${row.prepared.width}×${row.prepared.height}（原图 ${row.prepared.sourceWidth}×${row.prepared.sourceHeight}）`,
+          `Input ${row.prepared.width}×${row.prepared.height} (source ${row.prepared.sourceWidth}×${row.prepared.sourceHeight})`)
         : ''
       for (const a of row.attempts as Row[]) {
         if (!a || (!a.svg && !a.content)) continue

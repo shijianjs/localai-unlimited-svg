@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 // Workspace view: toolbar, card grid, item cards, attempt cards and the live
 // streaming card. Retained mode: cards are keyed by id and reused across
 // updates; only named setters touch the affected nodes.
@@ -72,17 +73,17 @@ class AttemptCard {
     if (attempt.svg) {
       const view = () => this.host.onView(this.itemName, attempt, this.getSource())
       this.actions.append(
-        this.leadAction('回放', 'lucide:play', '查看回放与详情', view),
-        iconButton('复制 SVG', 'lucide:copy', () => this.host.onCopy(attempt.svg), 'ghost'),
-        iconButton('下载 SVG', 'lucide:download', () => this.host.onDownload(this.itemName, attempt), 'ghost'),
+        this.leadAction(t('回放', 'Replay'), 'lucide:play', t('查看回放与详情', 'View replay and details'), view),
+        iconButton(t('复制 SVG', 'Copy SVG'), 'lucide:copy', () => this.host.onCopy(attempt.svg), 'ghost'),
+        iconButton(t('下载 SVG', 'Download SVG'), 'lucide:download', () => this.host.onDownload(this.itemName, attempt), 'ghost'),
       )
       const img = el('img', { src: svgDataUrl(attempt.svg), alt: `T${attempt.seq}` })
       this.body.replaceChildren(el('button', {
-        type: 'button', class: 'ish-preview', title: '点击查看详情',
+        type: 'button', class: 'ish-preview', title: t('点击查看详情', 'Click for details'),
         onClick: view,
       }, img))
     } else {
-      this.body.replaceChildren(el('code', { class: 'ish-code' }, attempt.content || '(空响应)'))
+      this.body.replaceChildren(el('code', { class: 'ish-code' }, attempt.content || t('(空响应)', '(empty response)')))
     }
   }
 
@@ -116,9 +117,9 @@ class LiveCard {
     this.root = el('ish-live-card', { class: 'ish-attempt ish-live' },
       el('div', { class: 'ish-attempt-head' },
         el('span', { class: 'ish-seq' }, `T${(item.attempts.length || 0) + 1}`),
-        el('span', { class: 'ish-chip' }, '生成中'), this.elapsedNode),
+        el('span', { class: 'ish-chip' }, t('生成中', 'Generating')), this.elapsedNode),
       hostEl,
-      el('p', { class: 'ish-muted' }, '生成中，SVG 正在逐段绘制…'),
+      el('p', { class: 'ish-muted' }, t('生成中，SVG 正在逐段绘制…', 'Generating — SVG is being drawn incrementally…')),
       el('code', { class: 'ish-code' }, this.codeNode))
   }
 
@@ -156,13 +157,13 @@ class ItemCard {
     this.nameNode = el('div', { class: 'ish-name', title: item.name })
     this.metaNode = el('div', { class: 'ish-meta' })
     this.errorNode = el('div', { class: 'ish-callout ish-callout--error', role: 'alert' })
-    this.genLabel = el('span', {}, '生成 SVG')
+    this.genLabel = el('span', {}, t('生成 SVG', 'Generate SVG'))
     this.genBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--primary',
-      title: '用当前参数生成 SVG', 'aria-label': '生成 SVG',
+      title: t('用当前参数生成 SVG', 'Generate SVG with current parameters'), 'aria-label': t('生成 SVG', 'Generate SVG'),
       onClick: () => this.host.onGenerate(this.id) }, icon('lucide:wand-sparkles'), this.genLabel)
-    this.clearBtn = iconButton('清空该图片的生成结果', 'lucide:eraser',
+    this.clearBtn = iconButton(t('清空该图片的生成结果', 'Clear results for this image'), 'lucide:eraser',
       () => this.host.onClearAttempts(this.id))
-    this.removeBtn = iconButton('从工作区移除这张图片', 'lucide:trash-2',
+    this.removeBtn = iconButton(t('从工作区移除这张图片', 'Remove this image from workspace'), 'lucide:trash-2',
       () => this.host.onRemove(this.id), 'danger')
     this.attemptsWrap = el('div', { class: 'ish-attempts' })
     this.root = el('ish-card', { class: 'ish-card' },
@@ -179,11 +180,11 @@ class ItemCard {
     this.nameNode.title = item.name
     if (this.thumb.src !== item.previewUrl) this.thumb.src = item.previewUrl
     setText(this.metaNode, [fmtBytes(item.size),
-      item.prepared ? `${item.prepared.width}×${item.prepared.height}` : item.status === 'preparing' ? '预处理中…' : '']
+      item.prepared ? `${item.prepared.width}×${item.prepared.height}` : item.status === 'preparing' ? t('预处理中…', 'Preparing…') : '']
       .filter(Boolean).join(' · '))
     setText(this.errorNode, item.error)
     setClass(this.errorNode, 'ish-hidden', !item.error)
-    setText(this.genLabel, item.status === 'generating' ? '生成中…' : item.attempts.length ? '再生成一次' : '生成 SVG')
+    setText(this.genLabel, item.status === 'generating' ? t('生成中…', 'Generating…') : item.attempts.length ? t('再生成一次', 'Generate again') : t('生成 SVG', 'Generate SVG'))
     this.genBtn.disabled = busy || !item.prepared
     this.clearBtn.disabled = busy || !item.attempts.length
     this.removeBtn.disabled = busy || item.status === 'generating'
@@ -259,12 +260,12 @@ export class WorkspaceView {
 
   constructor(host: WorkspaceHost) {
     this.host = host
-    this.addBtn = this.button('添加图片', () => this.host.onAddFiles(), 'primary', 'lucide:image-plus', '添加图片')
-    this.batchLabel = el('span', {}, '批量生成')
-    this.batchBtn = this.button(this.batchLabel, () => this.host.onGenerateBatch(), 'primary', 'lucide:sparkles', '批量生成所有已就绪图片')
-    this.cancelBtn = iconButton('取消生成', 'lucide:x', () => this.host.onCancel())
-    this.clearBtn = iconButton('清空工作区', 'lucide:trash-2', () => this.host.onClearWorkspace(), 'danger')
-    this.hint = el('p', { class: 'ish-muted' }, '也可以把图片直接拖进页面。完成的 SVG 自动存入「历史」，清空工作区不会影响历史。')
+    this.addBtn = this.button(t('添加图片', 'Add images'), () => this.host.onAddFiles(), 'primary', 'lucide:image-plus', t('添加图片', 'Add images'))
+    this.batchLabel = el('span', {}, t('批量生成', 'Batch generate'))
+    this.batchBtn = this.button(this.batchLabel, () => this.host.onGenerateBatch(), 'primary', 'lucide:sparkles', t('批量生成所有已就绪图片', 'Batch generate all prepared images'))
+    this.cancelBtn = iconButton(t('取消生成', 'Cancel generation'), 'lucide:x', () => this.host.onCancel())
+    this.clearBtn = iconButton(t('清空工作区', 'Clear workspace'), 'lucide:trash-2', () => this.host.onClearWorkspace(), 'danger')
+    this.hint = el('p', { class: 'ish-muted' }, t('也可以把图片直接拖进页面。完成的 SVG 自动存入「历史」，清空工作区不会影响历史。', 'You can also drag images onto the page. Finished SVGs are archived in History; clearing the workspace does not affect it.'))
     this.empty = this.makeEmpty()
     this.grid = el('ish-grid', { class: 'ish-grid' })
     this.root = el('ish-workspace', { class: 'ish-workspace' },
@@ -276,7 +277,7 @@ export class WorkspaceView {
 
   /** Sync the workspace from current items and busy state. */
   setItems(items: WorkItem[], busy: boolean, readyCount: number): void {
-    setText(this.batchLabel, `批量生成（${readyCount}）`)
+    setText(this.batchLabel, t(`批量生成（${readyCount}）`, `Batch generate (${readyCount})`))
     this.addBtn.disabled = busy
     this.batchBtn.disabled = busy || !readyCount
     setClass(this.cancelBtn, 'ish-hidden', !busy)
@@ -312,12 +313,12 @@ export class WorkspaceView {
 
   private makeEmpty(): HTMLElement {
     const pick = el('button', { type: 'button', class: 'ish-btn ish-btn--primary',
-      onClick: () => this.host.onAddFiles() }, icon('lucide:image-plus'), '选择图片')
+      onClick: () => this.host.onAddFiles() }, icon('lucide:image-plus'), t('选择图片', 'Choose images'))
     return el('div', { class: 'ish-empty' },
       icon('lucide:image'),
-      el('h3', { class: 'ish-empty__title' }, '还没有图片'),
+      el('h3', { class: 'ish-empty__title' }, t('还没有图片', 'No images yet')),
       el('p', { class: 'ish-empty__text' },
-        '点这里选择图片，或把 PNG / JPEG / WebP 拖进来。图片会在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不会被上传到别处。'),
+        t('点这里选择图片，或把 PNG / JPEG / WebP 拖进来。图片会在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不会被上传到别处。', 'Choose images here or drag PNG / JPEG / WebP onto the page. Images are preprocessed in the browser to a 2048×2048 gray-padded input; originals are never uploaded elsewhere.')),
       pick)
   }
 

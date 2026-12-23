@@ -2,6 +2,8 @@
 // the page turns it into an image locally. LocalAI's /v1/images/generations
 // route is PNG-only on both the server and Studio, so it is not used here.
 
+import { t } from '../shared/i18n'
+
 const SVG_RE = /<svg\b[\s\S]*?<\/svg>/i
 
 export function extractSvg(text: string | null | undefined): string | null {
@@ -66,5 +68,5 @@ export async function copyText(text: string): Promise<void> {
   ta.select()
   const ok = document.execCommand('copy')
   ta.remove()
-  if (!ok) throw new Error('浏览器拒绝写入剪贴板')
+  if (!ok) throw new Error(t('浏览器拒绝写入剪贴板', 'Browser denied clipboard write'))
 }

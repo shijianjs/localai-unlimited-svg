@@ -25,6 +25,7 @@ export const TAGS = [
   'ish-history-card',
   'ish-detail',
   'ish-replay',
+  'ish-setup',
 ] as const
 
 export type TagName = (typeof TAGS)[number]
@@ -56,5 +57,6 @@ declare global {
     'ish-history-card': HTMLElement
     'ish-detail': HTMLElement
     'ish-replay': HTMLElement
+    'ish-setup': HTMLElement
   }
 }

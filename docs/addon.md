@@ -181,3 +181,10 @@ mainPage: /app/addons/image-to-svg/convert
 - 原生组件版端到端（`tmp/browser/check_native.mjs`，generation 16）：shadow root 存在、`adoptedStyleSheets` 5 份、iconify 在线图标全部加载、primary 按钮前景 `--dk-on-accent` 白字可见；真实 GPU 生成完成（T1，4642 chars data URL）；详情弹窗 1280×824、关闭按钮距右 18px、对比两栏 592×592、源码 2421 chars、回放 47 帧正常播放、Escape 关闭；历史 1 条带缩略图；`errors: []`。
 - 语义标签名（generation 17）：14 个 `<ish-*>` 标签全部注册，F12 树 `<ish-app>` 下按 `<ish-header>` / `<ish-settings>` / `<ish-tabs>` / `<ish-workspace>` / `<ish-history>` / `<ish-detail>` 分层整齐；`check_native.mjs` 全流程复测通过（真实 GPU 生成、对比两栏 592×592、回放 56 帧、Escape 关闭、历史 1 条），`errors: []`。
 - 全方位 iconify + 压缩排版（generation 19）：26 个 `<iconify-icon>` 全部加载（含主 tab、详情四 tab、工具条、卡片操作、参数与简介 infoTip），6 个 `infoTip` 悬浮气泡向下展开无裁剪；页头简介行高 20px、「生成参数」标题行高 23px（均为单行）；`check_native.mjs` 真实 GPU 生成 + 详情四 tab + 回放 120 帧 + Escape 关闭 + 历史 1 条全流程通过，`errors: []`。
+
+## 中英双语 + 初始化页 + Release 安装（2026-12-23，generation 22）
+
+- 语言：`shared/i18n.ts` 按 `navigator.language` 与 `localStorage` 选 `zh`/`en`，页头语言按钮切换并 reload（历史在 IndexedDB 保留）；所有面向用户字符串（含 `domain/` 报错与迁移元数据）走 `t()`。中文下 `addons-index.yaml` 走 `gh-proxy.com`、引擎镜像走南大 `ghcr.nju.edu.cn`、模型走 ModelScope；英文下走 GitHub / ghcr 原址。
+- 初始化页：第三个主 tab「初始化」（`<ish-setup>`，第 15 个语义标签，`sheet.ts` 现为 6 份 CSS sheet），通过 `sdk.core.fetch('/api/library/sources')` 读取并展示 `unlimited-svg-*` 源状态；「一键初始化」调用 `domain/sources.ts`（`apply_sources.py` 的前端移植）注册模型与后端索引，提示重启 LocalAI；提供插件注册表 URL 与 Release 链接。
+- 默认安装改为 Release 二进制（`image-to-svg-<version>-linux-amd64.zip`）或把 `releases/latest/download/addons-index.yaml` 注册为 `addon` library source 后从目录安装；`.github/workflows/addon.yml` 在 `v*` tag 时自动打包并发布，不再要求用户本地搭环境构建。
+- 验证：`npm run typecheck` + `npm run build` 通过；Playwright `check_setup_i18n.mjs` 全绿（中英切换、Setup 页刷新读到 10 个源、2 条已启用、区域链接正确、32 图标、6 sheet、`errors: []`）。

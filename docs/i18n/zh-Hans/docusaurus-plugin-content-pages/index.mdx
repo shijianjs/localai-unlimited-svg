@@ -1,0 +1,109 @@
+---
+title: localai-unlimited-svg
+description: '在 LocalAI 里用 Unlimited-SVG 把图片转成 SVG：现成 Release 二进制、一键注册表初始化、流式预览与回放。'
+hide_table_of_contents: true
+---
+
+import Link from '@docusaurus/Link';
+import styles from '@site/src/pages/index.module.css';
+
+<div className={styles.hero}>
+
+<img src="/img/logo.svg" alt="localai-unlimited-svg" width="112" />
+
+# localai-unlimited-svg
+
+**在 LocalAI 里直接用 Unlimited-SVG** —— 打通推理引擎、模型注册表、UI 插件三层扩展点的正式项目，提供现成的 Release 二进制与注册表 URL，无需本地编译。
+
+<div className={styles.buttons}>
+  <Link className="button button--primary button--lg" to="/docs/user-guide/installation">
+    开始使用
+  </Link>
+  <a className="button button--secondary button--lg" href="https://github.com/shijianjs/localai-unlimited-svg">
+    GitHub
+  </a>
+</div>
+
+</div>
+
+<section className={styles.section}>
+
+<div className={styles.inner}>
+
+## 三层，一条完整链路
+
+<div className={styles.features}>
+
+<div className={styles.feature}>
+<h3>推理引擎</h3>
+<p>打过补丁的 llama.cpp <code>grpc-server</code>，由 GitHub CI 编译成 CPU 与 CUDA 12 两个 OCI 镜像，可在 LocalAI 后端目录直接安装。主 URI 走南大 ghcr 镜像，国内可达。</p>
+</div>
+
+<div className={styles.feature}>
+<h3>模型注册表</h3>
+<p>为三档 Unlimited-SVG 量化生成 gallery 与 library 双格式索引，模型文件走 ModelScope 并按 sha256 固定。插件「初始化」页一键把它们注册为 library source。</p>
+</div>
+
+<div className={styles.feature}>
+<h3>图片转 SVG 插件</h3>
+<p>上传图片、调参、反复试验、批量生成、流式预览、回放绘制、原图对比、历史归档 —— 中英双语、纯原生保留模式 UI，与宿主组件库解耦。</p>
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+<section className={styles.sectionTint}>
+
+<div className={styles.inner}>
+
+## 从 Release 安装，不用自己搭环境
+
+```bash title="注册为 library source 即可（无需本地构建）"
+# 1. 从 GitHub Release 下载预编译的插件 zip，或把
+#    releases/latest/download/addons-index.yaml 注册为 addon library source。
+# 2. 打开插件 -> 「初始化」标签页 -> 一键初始化 -> 重启 LocalAI。
+# 3. 「后端 → 可用」安装 unlimited-svg-cuda12 或 unlimited-svg-cpu。
+```
+
+中文默认走国内源（gh-proxy、南大 ghcr、ModelScope）；英文走 GitHub / ghcr 原址。完整步骤见[安装](https://shijianjs.github.io/localai-unlimited-svg/docs/user-guide/installation)。
+
+</div>
+
+</section>
+
+<section className={styles.section}>
+
+<div className={styles.inner}>
+
+## 接下来去哪
+
+<div className={styles.steps}>
+
+<Link className={styles.step} to="/docs/intro">
+<strong>简介</strong>
+<span>一页说清这个项目给 LocalAI 加了什么。</span>
+</Link>
+
+<Link className={styles.step} to="/docs/user-guide/installation">
+<strong>安装</strong>
+<span>Release 二进制、注册表 URL 与一键初始化。</span>
+</Link>
+
+<Link className={styles.step} to="/docs/user-guide/using">
+<strong>使用插件</strong>
+<span>工作区、参数、流式预览、回放与历史。</span>
+</Link>
+
+<Link className={styles.step} to="/docs/development/architecture">
+<strong>开发指南</strong>
+<span>三层架构、补丁原理、构建与发版。</span>
+</Link>
+
+</div>
+
+</div>
+
+</section>

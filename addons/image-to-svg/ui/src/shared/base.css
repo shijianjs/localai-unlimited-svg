@@ -22,7 +22,7 @@
    class rules below/elsewhere refine each one to flex/grid as needed. */
 ish-app, ish-header, ish-settings, ish-tabs, ish-toolbar, ish-workspace,
 ish-grid, ish-card, ish-attempt, ish-live-card, ish-history, ish-history-card,
-ish-detail, ish-replay {
+ish-detail, ish-replay, ish-setup {
   display: block;
 }
 
@@ -39,6 +39,13 @@ ish-detail, ish-replay {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.ish-header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .ish-header__title {
@@ -282,6 +289,11 @@ ish-detail, ish-replay {
   font-size: var(--dk-text-12, 12px);
   font-weight: var(--dk-weight-semibold, 600);
   white-space: nowrap;
+}
+
+.ish-chip--ok {
+  background: var(--dk-ok-wash, #dafbe1);
+  color: var(--dk-ok-text, #1a7f37);
 }
 
 .ish-empty {

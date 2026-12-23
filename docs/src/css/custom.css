@@ -1,0 +1,29 @@
+/**
+ * Global styles for the docs site. Docusaurus' classic preset ships Infima.
+ *
+ * Brand colours are picked from static/img/logo.svg (teal #24b9ac on deep
+ * navy #102e50). The seven --ifm-color-primary* steps keep hover, links and
+ * selected sidebar items at legible contrast in both light and dark modes.
+ */
+:root {
+  --ifm-color-primary: #0b7a70;
+  --ifm-color-primary-dark: #0a6d65;
+  --ifm-color-primary-darker: #09675f;
+  --ifm-color-primary-darkest: #085550;
+  --ifm-color-primary-light: #0d877c;
+  --ifm-color-primary-lighter: #0e8d82;
+  --ifm-color-primary-lightest: #10a094;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #3dd6c8;
+  --ifm-color-primary-dark: #2fc9bb;
+  --ifm-color-primary-darker: #29bfb1;
+  --ifm-color-primary-darkest: #229d91;
+  --ifm-color-primary-light: #55e0d3;
+  --ifm-color-primary-lighter: #61e4d8;
+  --ifm-color-primary-lightest: #85ede4;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}

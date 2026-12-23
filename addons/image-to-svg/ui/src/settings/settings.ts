@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n'
 // Generation settings bar: model picker + four sampling parameters.
 // Retained-mode component: every control is built once and held in fields;
 // named setters only update the affected node.
@@ -6,10 +7,10 @@ import { el, icon, infoTip, setText } from '../shared/dom'
 import type { Settings, SettingKey } from '../types'
 
 const PARAM_TIPS: Record<string, string> = {
-  temperature: '采样温度。官方 recipe 用 0（贪心解码，最稳定），调高会得到不同的试验结果；top_p / top_k 在 temperature=0 时基本不起作用。',
-  top_p: '核采样阈值（0–1）。temperature=0 时不起作用。',
-  top_k: '每步保留的候选 token 数。temperature=0 时不起作用。',
-  max_tokens: '单次最多生成的 token 数。复杂 SVG 可能需要 3000 以上，太小会截断。',
+  temperature: t('采样温度。官方 recipe 用 0（贪心解码，最稳定），调高会得到不同的试验结果；top_p / top_k 在 temperature=0 时基本不起作用。', 'Sampling temperature. The official recipe uses 0 (greedy decoding, most stable); higher values give different trials; top_p / top_k have little effect at temperature=0.'),
+  top_p: t('核采样阈值（0–1）。temperature=0 时不起作用。', 'Nucleus sampling threshold (0–1). No effect at temperature=0.'),
+  top_k: t('每步保留的候选 token 数。temperature=0 时不起作用。', 'Candidate tokens kept per step. No effect at temperature=0.'),
+  max_tokens: t('单次最多生成的 token 数。复杂 SVG 可能需要 3000 以上，太小会截断。', 'Maximum tokens per generation. Complex SVGs may need 3000+; too small truncates output.'),
 }
 
 const PARAMS: Array<{ key: SettingKey; label: string; min: string; max?: string }> = [
@@ -40,20 +41,20 @@ export class SettingsBar {
       'data-testid': 'svgwb-model-select',
       onChange: () => this.host.onChange('model', this.modelSelect.value as never),
     })
-    this.refreshLabel = el('span', {}, '刷新')
+    this.refreshLabel = el('span', {}, t('刷新', 'Refresh'))
     this.refreshBtn = el('button', {
-      type: 'button', class: 'ish-btn ish-btn--sm', title: '重新读取可用模型列表',
+      type: 'button', class: 'ish-btn ish-btn--sm', title: t('重新读取可用模型列表', 'Reload available models'),
       onClick: () => this.host.onRefresh(),
     }, icon('lucide:refresh-cw'), this.refreshLabel)
 
     const modelRow = el('div', { class: 'ish-settings__model-row' }, this.modelSelect, this.refreshBtn)
-    const modelField = this.makeField('模型', modelRow, 'svgwb-model-field')
+    const modelField = this.makeField(t('模型', 'Model'), modelRow, 'svgwb-model-field')
 
     const fields = PARAMS.map((p) => this.makeParam(p))
     this.root = el('ish-settings', { class: 'ish-section' },
       el('div', { class: 'ish-section__head' },
-        el('h2', { class: 'ish-section__title' }, '生成参数'),
-        infoTip('模型与采样参数，作用于每一次生成。temperature 默认 0.5，官方 recipe 用 0（贪心解码最稳定），调高可得到不同的试验结果。'),
+        el('h2', { class: 'ish-section__title' }, t('生成参数', 'Generation parameters')),
+        infoTip(t('模型与采样参数，作用于每一次生成。temperature 默认 0.5，官方 recipe 用 0（贪心解码最稳定），调高可得到不同的试验结果。', 'Model and sampling parameters applied to every generation. temperature defaults to 0.5; the official recipe uses 0 (greedy decoding, most stable).')),
       ),
       el('div', { class: 'ish-settings__row' }, modelField, ...fields),
     )
@@ -90,7 +91,7 @@ export class SettingsBar {
   /** Toggle the refresh button label while loading models. */
   setLoadingModels(loading: boolean): void {
     this.refreshBtn.disabled = loading
-    setText(this.refreshLabel, loading ? '读取中…' : '刷新')
+    setText(this.refreshLabel, loading ? t('读取中…', 'Loading…') : t('刷新', 'Refresh'))
   }
 
   private makeParam(p: { key: SettingKey; label: string; min: string; max?: string }): HTMLElement {

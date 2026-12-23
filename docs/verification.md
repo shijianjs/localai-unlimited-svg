@@ -255,3 +255,9 @@
 - 根因：`base.css` 的 `.ish-empty iconify-icon` 是后代选择器，把空状态里所有图标（包括按钮内的）都设成 `font-size: 32px; color: var(--dk-muted)`，覆盖了 `.ish-btn--primary` 的 `--dk-on-accent` 白色前景与 `.ish-btn iconify-icon` 的 `1.1em`。
 - 修复：改为直接子选择器 `.ish-empty > iconify-icon`，只命中顶部独立插画；按钮内图标继承按钮前景。
 - 验证：typecheck/build 通过（bundle 140.8KB）；zip 安装 generation 21；Playwright `check_empty_icon.mjs` 确认按钮图标 `rgb(255,255,255)` / 14.3px（与文字一致）、顶部插画 `rgb(77,84,120)` / 32px，`errors: []`；`check_native.mjs` 全流程通过；compose 授权开关已恢复。
+
+## 正式项目化：中英双语 + 初始化页 + Release/文档站（2026-12-23）
+
+- 目标：从探索性项目转为正式项目——logo 替换（`assets/logo.svg`）、README 精简（原理搬进开发文档）、中英双语（中文下默认走 gh-proxy / 南大 ghcr / ModelScope）、以插件为入口的「初始化」页一键注册模型与推理引擎源、插件发 GitHub Release（默认安装改为现成二进制或 `addons-index.yaml` 注册表 URL）、Docusaurus 文档站（用户指南 + 开发指南双栏，en/zh-Hans 双语，本地搜索，GitHub Pages）。
+- 实现：新增 `shared/i18n.ts`（按 `navigator.language` + `localStorage` 选语言，带切换按钮与区域地址选择），全局 UI 字符串（含 `domain/` 报错与迁移元数据）走 `t()`；新增 `domain/sources.ts`（移植 `apply_sources.py` 的源注册逻辑）与 `setup/setup.ts` + `setup/setup.css` + 第 15 个语义标签 `<ish-setup>`，third tab「初始化」调用 `sdk.core.fetch('/api/library/sources')`；`.github/workflows/addon.yml` 与 `scripts/generate_addon_index.py` 把 zip + digest 固定的 `addons-index.yaml` 发到 Release；`docs/` 建 Docusaurus 站（沿用 duckfn-kuva 的双栏/双语/本地搜索约定，不含 duckfn-docs-kit），`.github/workflows/DeployDocs.yml` 用 `GITHUB_TOKEN` 自动获得 `pages: write` / `id-token: write`。
+- 验证：UI `npm run typecheck` + `npm run build` 通过（6 份 CSS sheet，bundle 158.8KB）；文档站 `npm run typecheck` + `npm run build` 通过（en + zh-Hans 双语言、`onBrokenLinks: throw` 无断链、本地搜索索引生成）；zip 安装 generation 22；Playwright `check_setup_i18n.mjs` 通过——中文标题「图片转 SVG」、三主 tab「工作区/历史/初始化」、6 份 adopted sheet、32 个 iconify 图标；「初始化」页显示「一键初始化」「刷新状态」、已读取 10 个 library source、2 条 `unlimited-svg-*` 源（均「已启用」）、中文下 `addons-index.yaml` 走 gh-proxy；切语言后英文标题 "Image to SVG"、tabs Work/History/Setup、Setup 标题 "Initialize registries"、英文下走 GitHub 原址；`errors: []`。compose 授权开关已恢复。
