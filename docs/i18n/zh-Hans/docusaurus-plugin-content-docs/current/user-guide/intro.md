@@ -31,4 +31,5 @@ Unlimited-SVG 是一个基于修改版 `llama.cpp` 的图片转 SVG 模型。上
 
 - [安装](./installation.md) — 装插件、初始化注册表、安装后端；
 - [使用插件](./using.md) — 工作区、参数、流式、回放与历史；
+- [实践经验](./practices.md) — 局部截图粘贴返工、多轮对比、在 Inkscape 里精修 SVG；
 - [开发指南](../development/quick-start.md) — 架构、补丁原理、构建与发版。

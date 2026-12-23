@@ -31,4 +31,5 @@ Unlimited-SVG is an image-to-SVG model built on a modified `llama.cpp`. Upstream
 
 - [Installation](./installation.md) — install the add-on, initialize registries, install the backend.
 - [Using the add-on](./using.md) — workspace, parameters, streaming, replay and history.
+- [Practical workflows](./practices.md) — local rework by pasting a screenshot, comparing attempts and refining the SVG in Inkscape.
 - [Development guide](../development/quick-start.md) — architecture, patch details, build and release.

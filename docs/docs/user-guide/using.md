@@ -39,3 +39,7 @@ See [Installation → Initialize the registries](./installation.md#2-initialize-
 ## Language
 
 Use the language button in the header to switch between 简体中文 and English. The choice is persisted and the page reloads; history is preserved.
+
+## Next
+
+See [Practical workflows](./practices.md) for a local-rework workflow: paste a screenshot of one weak region, compare several attempts in History, and refine the winning SVG in Inkscape.
