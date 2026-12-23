@@ -65,3 +65,8 @@ library 格式加 `--format library`；若走 `EXTERNAL_GRPC_BACKENDS` 则加 `-
 ## 4. 生成第一张 SVG
 
 回到插件，选 `unlimited-svg-q5_k_m`（或其它 `unlimited-svg-*` 模型），上传图片，点「生成 SVG」。详见[使用插件](./using.md)。
+
+官方 [Xylolabs/Unlimited-SVG-GGUF](https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF) 的 5 个主量化全部已注册，默认搭配推荐的 `mmproj-Unlimited-SVG-Q8_0.gguf` 投影权重（从小到大）：
+
+- `unlimited-svg-iq4_xs`（1.64 GB）· `unlimited-svg-q4_k_m`（1.95 GB）· `unlimited-svg-q5_k_m`（2.22 GB）· `unlimited-svg-q6_k`（2.61 GB）· `unlimited-svg-q8_0`（3.13 GB）
+- `unlimited-svg-q8_0-bf16proj` — Q8_0 主权重 + 更高精度的 `mmproj-Unlimited-SVG-BF16.gguf` 投影权重。

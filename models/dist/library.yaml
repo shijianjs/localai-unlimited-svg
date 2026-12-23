@@ -1,4 +1,50 @@
 # Library format: add as a model source via /api/library/sources
+- name: unlimited-svg-iq4_xs
+  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  license: mit
+  urls:
+  - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF
+  tags:
+  - image-to-text
+  - svg
+  - vision
+  - gguf
+  - llama-cpp
+  model:
+    configFile:
+      backend: unlimited-svg
+      context_size: 32768
+      mmproj: mmproj-Unlimited-SVG-Q8_0.gguf
+      parameters:
+        model: Unlimited-SVG-IQ4_XS.gguf
+      known_input_modalities:
+      - text
+      - image
+      known_usecases:
+      - chat
+      - vision
+      temperature: 0
+      options:
+      - use_jinja:true
+      template:
+        use_tokenizer_template: true
+    files:
+    - filename: Unlimited-SVG-IQ4_XS.gguf
+      sha256: 3e49d3d8281a114bc556c04a47ab4c2b564b4d727d04b4e4b52f8b81e570e53e
+      uri: https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF/resolve/master/Unlimited-SVG-IQ4_XS.gguf
+    - filename: mmproj-Unlimited-SVG-Q8_0.gguf
+      sha256: e9f8ea91c5efd8a3c9c966632ecb167ad9c3243fa2abb339e56b219a90390253
+      uri: https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF/resolve/master/mmproj-Unlimited-SVG-Q8_0.gguf
+    overrides:
+      backend: unlimited-svg
+      context_size: 32768
+      mmproj: mmproj-Unlimited-SVG-Q8_0.gguf
+      known_input_modalities:
+      - text
+      - image
+      known_usecases:
+      - chat
+      - vision
 - name: unlimited-svg-q4_k_m
   description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
   license: mit
@@ -91,6 +137,52 @@
       known_usecases:
       - chat
       - vision
+- name: unlimited-svg-q6_k
+  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  license: mit
+  urls:
+  - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF
+  tags:
+  - image-to-text
+  - svg
+  - vision
+  - gguf
+  - llama-cpp
+  model:
+    configFile:
+      backend: unlimited-svg
+      context_size: 32768
+      mmproj: mmproj-Unlimited-SVG-Q8_0.gguf
+      parameters:
+        model: Unlimited-SVG-Q6_K.gguf
+      known_input_modalities:
+      - text
+      - image
+      known_usecases:
+      - chat
+      - vision
+      temperature: 0
+      options:
+      - use_jinja:true
+      template:
+        use_tokenizer_template: true
+    files:
+    - filename: Unlimited-SVG-Q6_K.gguf
+      sha256: 24b4dffd1f8dd222e9fd72219a04f630ee8a5b76bcce8928f4b6094dff5c563a
+      uri: https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF/resolve/master/Unlimited-SVG-Q6_K.gguf
+    - filename: mmproj-Unlimited-SVG-Q8_0.gguf
+      sha256: e9f8ea91c5efd8a3c9c966632ecb167ad9c3243fa2abb339e56b219a90390253
+      uri: https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF/resolve/master/mmproj-Unlimited-SVG-Q8_0.gguf
+    overrides:
+      backend: unlimited-svg
+      context_size: 32768
+      mmproj: mmproj-Unlimited-SVG-Q8_0.gguf
+      known_input_modalities:
+      - text
+      - image
+      known_usecases:
+      - chat
+      - vision
 - name: unlimited-svg-q8_0
   description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
   license: mit
@@ -131,6 +223,52 @@
       backend: unlimited-svg
       context_size: 32768
       mmproj: mmproj-Unlimited-SVG-Q8_0.gguf
+      known_input_modalities:
+      - text
+      - image
+      known_usecases:
+      - chat
+      - vision
+- name: unlimited-svg-q8_0-bf16proj
+  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  license: mit
+  urls:
+  - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF
+  tags:
+  - image-to-text
+  - svg
+  - vision
+  - gguf
+  - llama-cpp
+  model:
+    configFile:
+      backend: unlimited-svg
+      context_size: 32768
+      mmproj: mmproj-Unlimited-SVG-BF16.gguf
+      parameters:
+        model: Unlimited-SVG-Q8_0.gguf
+      known_input_modalities:
+      - text
+      - image
+      known_usecases:
+      - chat
+      - vision
+      temperature: 0
+      options:
+      - use_jinja:true
+      template:
+        use_tokenizer_template: true
+    files:
+    - filename: Unlimited-SVG-Q8_0.gguf
+      sha256: a47f8708d3c2c3a1f66a028143d87d03d3a0a518e0c79516fe7ed31e66553843
+      uri: https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF/resolve/master/Unlimited-SVG-Q8_0.gguf
+    - filename: mmproj-Unlimited-SVG-BF16.gguf
+      sha256: b2dbddb377e0da59512e471fa47851b0da8a4e684be088a2079146b2527831d8
+      uri: https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF/resolve/master/mmproj-Unlimited-SVG-BF16.gguf
+    overrides:
+      backend: unlimited-svg
+      context_size: 32768
+      mmproj: mmproj-Unlimited-SVG-BF16.gguf
       known_input_modalities:
       - text
       - image

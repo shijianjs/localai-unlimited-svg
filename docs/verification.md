@@ -282,3 +282,10 @@
 - 排查：`/api/library/sources` 中 `unlimited-svg-models` 已启用，URL `gh-proxy.com/.../models/dist/gallery.yaml` 可拉取；`/models/available` 与 `/api/models` 均含 3 条 `unlimited-svg-*` 模型（`gallery: "Unlimited-SVG models"`），索引本身完全正常。
 - 根因：LocalAI 前端 `Models.jsx` 的 `fetchModels()` 请求 `/api/models?page=X&items=30`（服务端分页，共 1431 条 / 48 页），而库筛选 `filterRowsBySource(models, librarySource)` 只在**客户端对当前页 30 条**做匹配，未下推 `source` 到服务端；3 条 unlimited-svg 排在末尾（第 48 页），故选中该库时当前页过滤结果为空。属上游 UI 局限，非本仓库索引问题。
 - 规避：模型页搜索框输入 `unlimited-svg`（`term` 会下推服务端，可返回 3 条），或直接用插件「初始化」页 + 已安装模型列表，无需在「探索」页按库筛选。
+
+## 文档站主题色对齐 logo + 补全官方量化（2026-12-23）
+
+- 用户反馈：kuva 蓝色与 logo 墨绿 `#005e6c` 不搭；模型页通过搜索框直接搜 `unlimited-svg` 可用（按库筛选为空属上游 UI 局限，无需再改）；官方 ModelScope 模型不止 3 个量化，要求补全别漏。
+- 主题色：保持 `duckfn-kuva/docs` 架子与 `duckfn-docs-kit` 完全不动，只在 `docs/src/css/custom.css` 中于 `@import 'duckfn-docs-kit/src/kit.css'` 之后重新声明同一批 `--ifm-color-primary*` 与 `--duckfn-*` 自定义属性（经 shadow 边界继承），把品牌色换成 logo 的 `#005e6c`（浅色）/ `#45c4b8`（深色），按钮底色深色模式另设 `#007d8a`（白字 4.88:1），装饰线用 logo 的 `#24b9ac`。色阶按原模板相同亮度比例推导，对比度逐项核算。
+- 补全量化：核对 ModelScope `repo/files` API 与 `MANIFEST`，官方共 5 个主 GGUF（IQ4_XS / Q4_K_M / Q5_K_M / Q6_K / Q8_0）+ 2 个 mmproj（Q8_0 / BF16）。`models/generate.py` 拆出 `MMPROJ_Q8` / `MMPROJ_BF16` / `QUANTS`（5 条，各配 Q8_0 投影）/ `VARIANTS`（`q8_0-bf16proj` 配 BF16 投影），`catalog()` 统一产出 6 条 gallery + 6 条 library，sha256 全部来自官方 MANIFEST；`tests/test_registry.py` 同步更新断言。
+- 验证：模型注册表重生成 6 + 6 条，`python -m unittest discover -s tests` 11 项全过；文档站 `npm run typecheck` + `npm run build` 通过；Playwright `check_docs.mjs` 确认 en/zh 首页按钮 `rgb(0, 94, 108)`、logo 加载、hero 全宽 1280、`errors: []`；`check_docs_theme.mjs` 确认浅色 `--ifm-color-primary=#005e6c` / `--duckfn-btn-bg=#005e6c`、深色 `#45c4b8` / `#007d8a`、装饰线 `rgb(36,185,172)`；文档页侧栏选中项与正文链接 `rgb(0, 94, 108)`，`errors: []`。

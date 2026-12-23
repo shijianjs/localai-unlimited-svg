@@ -20,18 +20,44 @@ OUT = ROOT / "models" / "dist"
 MS_BASE = "https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF/resolve/master"
 BACKEND = "unlimited-svg"  # alias registered from the patched gRPC server
 
-# (name, main gguf, mmproj gguf, sha256 of main, sha256 of mmproj)
+# The two official vision projectors (name, sha256).
+MMPROJ_Q8 = ("mmproj-Unlimited-SVG-Q8_0.gguf",
+             "e9f8ea91c5efd8a3c9c966632ecb167ad9c3243fa2abb339e56b219a90390253")
+MMPROJ_BF16 = ("mmproj-Unlimited-SVG-BF16.gguf",
+               "b2dbddb377e0da59512e471fa47851b0da8a4e684be088a2079146b2527831d8")
+
+# All five official main GGUF quants (name, main gguf, sha256 of main), ordered
+# by size ascending. Every one is paired with the recommended Q8_0 projector;
+# SHA256 values come from the ModelScope MANIFEST / repo-files API.
 QUANTS = [
-    ("q4_k_m", "Unlimited-SVG-Q4_K_M.gguf", "mmproj-Unlimited-SVG-Q8_0.gguf",
-     "d03987db3187d1ccfd7dfe4da7b8520b976783c3c16db1fadb9f22cbc409dada",
-     "e9f8ea91c5efd8a3c9c966632ecb167ad9c3243fa2abb339e56b219a90390253"),
-    ("q5_k_m", "Unlimited-SVG-Q5_K_M.gguf", "mmproj-Unlimited-SVG-Q8_0.gguf",
-     "9f0fac8babd1f08ef6fec50e78f5d7d3d1dbc40f2f38f2de2a354eab5d20cfd9",
-     "e9f8ea91c5efd8a3c9c966632ecb167ad9c3243fa2abb339e56b219a90390253"),
-    ("q8_0", "Unlimited-SVG-Q8_0.gguf", "mmproj-Unlimited-SVG-Q8_0.gguf",
-     "a47f8708d3c2c3a1f66a028143d87d03d3a0a518e0c79516fe7ed31e66553843",
-     "e9f8ea91c5efd8a3c9c966632ecb167ad9c3243fa2abb339e56b219a90390253"),
+    ("iq4_xs", "Unlimited-SVG-IQ4_XS.gguf",
+     "3e49d3d8281a114bc556c04a47ab4c2b564b4d727d04b4e4b52f8b81e570e53e"),
+    ("q4_k_m", "Unlimited-SVG-Q4_K_M.gguf",
+     "d03987db3187d1ccfd7dfe4da7b8520b976783c3c16db1fadb9f22cbc409dada"),
+    ("q5_k_m", "Unlimited-SVG-Q5_K_M.gguf",
+     "9f0fac8babd1f08ef6fec50e78f5d7d3d1dbc40f2f38f2de2a354eab5d20cfd9"),
+    ("q6_k", "Unlimited-SVG-Q6_K.gguf",
+     "24b4dffd1f8dd222e9fd72219a04f630ee8a5b76bcce8928f4b6094dff5c563a"),
+    ("q8_0", "Unlimited-SVG-Q8_0.gguf",
+     "a47f8708d3c2c3a1f66a028143d87d03d3a0a518e0c79516fe7ed31e66553843"),
 ]
+
+# One extra variant so the official BF16 projector is also available for users
+# who want the highest projector precision. (name, main gguf, main sha, mmproj)
+VARIANTS = [
+    ("q8_0-bf16proj", "Unlimited-SVG-Q8_0.gguf",
+     "a47f8708d3c2c3a1f66a028143d87d03d3a0a518e0c79516fe7ed31e66553843",
+     MMPROJ_BF16),
+]
+
+
+def catalog():
+    """Yield (name, main, mmproj, main_sha, mmproj_sha) for every entry."""
+    for name, main, main_sha in QUANTS:
+        mmproj, mmproj_sha = MMPROJ_Q8
+        yield name, main, mmproj, main_sha, mmproj_sha
+    for name, main, main_sha, (mmproj, mmproj_sha) in VARIANTS:
+        yield name, main, mmproj, main_sha, mmproj_sha
 
 
 def config_body(main: str, mmproj: str) -> dict:
@@ -106,8 +132,9 @@ def library_entry(name: str, main: str, mmproj: str, main_sha: str, mmproj_sha: 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    gallery = [gallery_entry(*q) for q in QUANTS]
-    library = [library_entry(*q) for q in QUANTS]
+    rows = list(catalog())
+    gallery = [gallery_entry(*q) for q in rows]
+    library = [library_entry(*q) for q in rows]
 
     dump = lambda data: yaml.safe_dump(data, allow_unicode=True, sort_keys=False,
                                        default_flow_style=False, width=120)

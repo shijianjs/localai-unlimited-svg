@@ -28,17 +28,25 @@ def load_yaml(rel: str):
 class ModelRegistryTests(unittest.TestCase):
     def test_gallery_entries_use_inline_config_maps(self):
         entries = load_yaml("models/dist/gallery.yaml")
-        self.assertEqual(len(entries), 3)
+        self.assertEqual(len(entries), 6)
         self.assertEqual(
             [e["name"] for e in entries],
-            ["unlimited-svg-q4_k_m", "unlimited-svg-q5_k_m", "unlimited-svg-q8_0"],
+            [
+                "unlimited-svg-iq4_xs",
+                "unlimited-svg-q4_k_m",
+                "unlimited-svg-q5_k_m",
+                "unlimited-svg-q6_k",
+                "unlimited-svg-q8_0",
+                "unlimited-svg-q8_0-bf16proj",
+            ],
         )
         for entry in entries:
             cfg = entry["config_file"]
             self.assertIsInstance(cfg, dict, "LocalAI GalleryModel.ConfigFile must be a map")
             self.assertEqual(cfg["backend"], "unlimited-svg")
             self.assertEqual(cfg["context_size"], 32768)
-            self.assertEqual(cfg["mmproj"], "mmproj-Unlimited-SVG-Q8_0.gguf")
+            self.assertIn(cfg["mmproj"],
+                          ("mmproj-Unlimited-SVG-Q8_0.gguf", "mmproj-Unlimited-SVG-BF16.gguf"))
             self.assertEqual(cfg["options"], ["use_jinja:true"])
             self.assertEqual(cfg["template"], {"use_tokenizer_template": True})
             self.assertEqual(cfg["known_input_modalities"], ["text", "image"])
@@ -47,10 +55,17 @@ class ModelRegistryTests(unittest.TestCase):
             for f in entry["files"]:
                 self.assertTrue(f["uri"].startswith("https://www.modelscope.cn/models/"))
                 self.assertRegex(f["sha256"], r"^[0-9a-f]{64}$")
+        # The BF16 variant is the only entry using the BF16 projector.
+        bf16 = entries[-1]
+        self.assertEqual(bf16["config_file"]["mmproj"], "mmproj-Unlimited-SVG-BF16.gguf")
+        self.assertEqual(
+            bf16["files"][1]["sha256"],
+            "b2dbddb377e0da59512e471fa47851b0da8a4e684be088a2079146b2527831d8",
+        )
 
     def test_library_entries_use_inline_config_maps(self):
         entries = load_yaml("models/dist/library.yaml")
-        self.assertEqual(len(entries), 3)
+        self.assertEqual(len(entries), 6)
         for entry in entries:
             cfg = entry["model"]["configFile"]
             self.assertIsInstance(cfg, dict)

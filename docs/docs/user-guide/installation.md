@@ -65,3 +65,8 @@ The image root is flat (`/run.sh` + `/grpc-server.bin` + all `.so` files), match
 ## 4. Generate your first SVG
 
 Back in the add-on, select `unlimited-svg-q5_k_m` (or another `unlimited-svg-*` model), upload an image and click **Generate SVG**. See [Using the add-on](./using.md).
+
+All five official main GGUF quants from [Xylolabs/Unlimited-SVG-GGUF](https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF) are registered, paired with the recommended `mmproj-Unlimited-SVG-Q8_0.gguf` projector (smallest to largest):
+
+- `unlimited-svg-iq4_xs` (1.64 GB) · `unlimited-svg-q4_k_m` (1.95 GB) · `unlimited-svg-q5_k_m` (2.22 GB) · `unlimited-svg-q6_k` (2.61 GB) · `unlimited-svg-q8_0` (3.13 GB)
+- `unlimited-svg-q8_0-bf16proj` — Q8_0 main weights with the higher-precision `mmproj-Unlimited-SVG-BF16.gguf` projector.
