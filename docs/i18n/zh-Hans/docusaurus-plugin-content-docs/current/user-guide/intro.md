@@ -15,8 +15,8 @@ Unlimited-SVG 是一个基于修改版 `llama.cpp` 的图片转 SVG 模型。上
 | 层 | 本仓库产物 | LocalAI 里的用法 |
 | --- | --- | --- |
 | 推理引擎 | CPU / CUDA 12 两个 OCI 镜像里的 patched `grpc-server` | 在「后端 → 可用」安装，或通过 `EXTERNAL_GRPC_BACKENDS` 挂载 |
-| 模型注册表 | 三档量化的 gallery + library 双格式索引 | 注册为 library source（插件「初始化」页一键完成） |
-| UI 插件 | `image-to-svg` 插件（原生保留模式、中英双语） | 安装 Release zip，或注册 `addons-index.yaml` |
+| 模型注册表 | 官方全部 5 档量化（外加 BF16 投影变体）的 gallery + library 双格式索引，分 cn/intl 两版 | 注册为 library source（插件「初始化」页一键完成） |
+| UI 插件 | `image-to-svg` 插件（原生保留模式、中英双语） | 安装 Release zip，或注册 `addons-index-cn/intl.yaml` |
 
 ## 能做什么
 

@@ -4,7 +4,7 @@ name: Publish backend images
 # and pushes them to ghcr.io so the backend gallery / library entries resolve
 # for anyone, not just local EXTERNAL_GRPC_BACKENDS mounts.
 #
-# Trigger on tags (v*) or manually. The generated backends/dist/*.yaml point
+# Trigger on tags (v*) or manually. The generated backends/dist/{cn,intl}/*.yaml point
 # at these exact tags:
 #   ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu
 #   ghcr.io/shijianjs/localai-unlimited-svg:latest-gpu-nvidia-cuda-12

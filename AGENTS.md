@@ -18,14 +18,15 @@
 - 模型层只声明指向哪个 backend，不碰编译；文件 URI 走 ModelScope，sha256 固定。
 - `config_file` / `configFile` 必须是 YAML 映射（LocalAI 的 `GalleryModel.ConfigFile` 是 `map[string]any`），不能写成带 `\n` 的转义字符串。
 - 后端 gallery 拆 meta（`unlimited-svg`，只有 capabilities）和 concrete（`unlimited-svg-cpu`，带 OCI URI）两条；library 用 `catalog.Release` 形状表达同样两条。
-- `scripts/apply_sources.py` 只新增/启用 `unlimited-svg-*` 源，不禁用官方源；切格式时只禁用自己上一次加的源。
+- 三套注册表（模型、后端、插件）均分 `cn` / `intl` 两个独立版本，不混在一起：模型 cn=ModelScope / intl=Hugging Face，后端 cn=南大 ghcr 主 URI + ghcr.io mirror / intl=ghcr.io 主 URI，插件 cn=`addons-index-cn.yaml`（artifact 经 gh-proxy）/ intl=`addons-index-intl.yaml`（直连 GitHub）；cn YAML 的注释与描述用中文、intl 用英文。生成器均支持 `--region cn|intl|both`（默认 both）。
+- `scripts/apply_sources.py` 只新增/启用 `unlimited-svg-*` 源，不禁用官方源；切格式或切 cn/intl 时只替换/禁用自己上一次加的源（源 ID 不变，只换 URL）。
 - UI 层不造 API：调 `/v1/chat/completions` 拿 SVG 文本，端上拼 `data:image/svg+xml`。
   不要试图让 `/v1/images/generations` 返回 SVG——服务端和 Studio UI 都硬编码了 PNG。
 - UI-only add-on 也必须带可执行文件；用 LocalAI 官方 `pkg/addons/sdk/idle`，不要自己写协议。
 - add-on zip 必须包含 `zip-manifest.json`（每文件 sha256 + size），否则本地文件安装报 `bad_manifest`。
 - 浏览器预处理必须复刻 Pillow 的 8bpc 重采样：权重 22 位定点、水平 pass 后先量化回 8 位；只用 canvas `drawImage` 会分叉。
 - UI 用原生 DOM 保留模式（已合并到 `main`）：按业务语义切目录（`settings/` `workspace/` `history-view/` `detail/` `shared/` `domain/`），不建 `css/`、`utils/`、`components/` 技术目录；组件是持有长期 DOM 节点的 class，字段持引用、命名 setter、卡片按 id 复用，禁止 `innerHTML` 拼业务标记、禁止 state→render、`render()/rebuild()` 通用刷新。
-- UI 支持中英文（`shared/i18n.ts` 按 `navigator.language` 选 `zh-CN`/`en`，带语言切换按钮）；中文下注册表/镜像地址默认走国内源（`gh-proxy.com` 代理的 YAML、南大 ghcr 镜像、ModelScope），英文下走 GitHub 原址。所有面向用户的字符串必须走 `t()`，不硬编码单一语言。
+- UI 支持中英文（`shared/i18n.ts` 按 `navigator.language` 选 `zh-CN`/`en`，带语言切换按钮）；语言与区域版本 `region`（`cn`/`intl`）独立，`region` 默认中文→`cn`、英文→`intl`，可在「初始化」页用「使用国内版源」勾选框切换并持久化。所有面向用户的字符串必须走 `t()`，不硬编码单一语言。
 - 样式是组件私有 sheet：每份 `.css` 经 esbuild `loader: { '.css': 'text' }` 内联，惰性建一份 `CSSStyleSheet` 并 adopt 到同一个 shadow root；静态规则进 sheet、节点只带语义 class，内联只留给运行时动态值；主题只继承宿主 `:root` 的 `--dk-*` 变量，不写 `[data-theme]`、不用 `sdk.ui`。primary 按钮前景用 `--dk-on-accent`（不是 `--dk-accent-text`）。
 - React 只在 `createAddon` 的挂载桥接处出现；bundle 不得 `from 'react'` / `require()`，由构建脚本守卫。图标走 `<iconify-icon>`，尺寸只认 `font-size`。
 - 语义标签名：业务区块用 `<ish-*>` 自定义元素（`shared/tags.ts` 的 `defineTags` / `defineIfMissing`，查 `customElements.get` 已注册就跳过，重复 import 安全），便于 F12 一目了然地 debug。它们是 light-DOM 语义容器，整页仍只在一个 shadow root 里装样式；自定义元素默认 `display: inline`，故 `base.css` 给所有 `ish-*` 标签补了 `display: block` 兜底，具体布局仍由 `.ish-*` 类规则覆盖。

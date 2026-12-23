@@ -1,6 +1,7 @@
-# Gallery format: add as a model source via /api/library/sources
+# 由 models/generate.py 生成，请勿手改。
+# 国内版：模型文件走 ModelScope，按 sha256 固定；需搭配打过补丁的 unlimited-svg 推理引擎。
 - name: unlimited-svg-iq4_xs
-  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  description: 图像转 SVG 模型（Unlimited-SVG GGUF），需搭配打过补丁的 unlimited-svg 推理引擎与 2048×2048 灰底填充输入图。
   license: mit
   urls:
   - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF
@@ -45,7 +46,7 @@
     - chat
     - vision
 - name: unlimited-svg-q4_k_m
-  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  description: 图像转 SVG 模型（Unlimited-SVG GGUF），需搭配打过补丁的 unlimited-svg 推理引擎与 2048×2048 灰底填充输入图。
   license: mit
   urls:
   - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF
@@ -90,7 +91,7 @@
     - chat
     - vision
 - name: unlimited-svg-q5_k_m
-  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  description: 图像转 SVG 模型（Unlimited-SVG GGUF），需搭配打过补丁的 unlimited-svg 推理引擎与 2048×2048 灰底填充输入图。
   license: mit
   urls:
   - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF
@@ -135,7 +136,7 @@
     - chat
     - vision
 - name: unlimited-svg-q6_k
-  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  description: 图像转 SVG 模型（Unlimited-SVG GGUF），需搭配打过补丁的 unlimited-svg 推理引擎与 2048×2048 灰底填充输入图。
   license: mit
   urls:
   - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF
@@ -180,7 +181,7 @@
     - chat
     - vision
 - name: unlimited-svg-q8_0
-  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  description: 图像转 SVG 模型（Unlimited-SVG GGUF），需搭配打过补丁的 unlimited-svg 推理引擎与 2048×2048 灰底填充输入图。
   license: mit
   urls:
   - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF
@@ -225,7 +226,7 @@
     - chat
     - vision
 - name: unlimited-svg-q8_0-bf16proj
-  description: Image-to-SVG model (Unlimited-SVG GGUF). Needs the patched llama-cpp backend and a 2048x2048 padded input image.
+  description: 图像转 SVG 模型（Unlimited-SVG GGUF），需搭配打过补丁的 unlimited-svg 推理引擎与 2048×2048 灰底填充输入图。
   license: mit
   urls:
   - https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF

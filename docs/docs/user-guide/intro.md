@@ -15,8 +15,8 @@ Unlimited-SVG is an image-to-SVG model built on a modified `llama.cpp`. Upstream
 | Layer | What this project ships | How LocalAI uses it |
 | --- | --- | --- |
 | Inference engine | Patched llama.cpp `grpc-server` in CPU and CUDA 12 OCI images | Install from **Backends → Available**, or via `EXTERNAL_GRPC_BACKENDS` |
-| Model registry | Gallery + library indexes for 3 quantizations | Registered as library sources (one click in the add-on's Setup tab) |
-| UI add-on | `image-to-svg` add-on (retained-mode, bilingual) | Install the Release zip or register `addons-index.yaml` |
+| Model registry | Gallery + library indexes for all 5 official quantizations (plus a BF16-projector variant), cn + intl editions | Registered as library sources (one click in the add-on's Setup tab) |
+| UI add-on | `image-to-svg` add-on (retained-mode, bilingual) | Install the Release zip or register `addons-index-cn/intl.yaml` |
 
 ## Features
 

@@ -11,11 +11,13 @@ import { el, icon, iconButton, infoTip, setText, setClass } from './shared/dom'
 import { defineTags } from './shared/tags'
 import { adopt, allSheets } from './shared/sheet'
 import { t, lang, switchLang } from './shared/i18n'
+import type { Region } from './shared/i18n'
 import { SettingsBar } from './settings/settings'
 import { WorkspaceView } from './workspace/workspace'
 import { HistoryView } from './history-view/history-view'
 import { DetailModal } from './detail/detail'
 import { SetupView } from './setup/setup'
+import type { ApplyArgs } from './setup/setup'
 import { prepareImage } from './domain/prepare-image'
 import { loadHistory, saveRecord, deleteHistoryItem, clearHistory } from './domain/history'
 import { extractSvg, svgFilename, downloadText, downloadBlob, originalFilename, copyText } from './domain/svg'
@@ -139,7 +141,7 @@ class App {
     })
     this.setupView = new SetupView({
       listSources: () => this.listSources(),
-      applySources: (base) => this.applySources(base),
+      applySources: ({ base, edition }) => this.applySources(base, edition),
     })
     this.detailModal = new DetailModal({
       onClose: () => this.closeDetail(),
@@ -287,13 +289,13 @@ class App {
   }
 
   /** Register the model + backend library sources, mirroring apply_sources.py. */
-  private async applySources(base: string): Promise<string[]> {
+  private async applySources(base: string, edition: Region): Promise<string[]> {
     const existing = await this.listSources()
     const map = new Map(existing.map((s) => [s.id, s]))
     const fmt = detectFormat(existing, 'auto')
     const steps: string[] = []
-    const wanted = desiredSources(fmt, base, true)
-    const stale = staleSources(fmt, base)
+    const wanted = desiredSources(fmt, base, edition, true)
+    const stale = staleSources(fmt, base, edition)
     const call = async (method: string, path: string, body?: SourcePayload): Promise<void> => {
       const res = await this.sdk.core.fetch(path, {
         method,

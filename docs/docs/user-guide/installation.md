@@ -9,20 +9,23 @@ Everything is prebuilt on GitHub: a Release zip for the add-on, a digest-pinned 
 
 ## Region and URLs
 
-| Resource | Mainland China (default in Chinese UI) | Global (English UI) |
+All three registries (models, backends, add-ons) are generated as two separate editions — one for mainland China, one for the rest of the world — never mixed in a single file:
+
+| Resource | Mainland China (cn) | Global (intl) |
 | --- | --- | --- |
-| Model / backend YAML | `https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main/...` | `https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main/...` |
-| Add-on library index | `https://gh-proxy.com/https://github.com/shijianjs/localai-unlimited-svg/releases/latest/download/addons-index.yaml` | `https://github.com/shijianjs/localai-unlimited-svg/releases/latest/download/addons-index.yaml` |
+| Model YAML | `gh-proxy.com/.../models/dist/cn/{gallery,library}.yaml` | `raw.githubusercontent.com/.../models/dist/intl/{gallery,library}.yaml` |
+| Backend YAML | `gh-proxy.com/.../backends/dist/cn/{gallery,library}.yaml` | `raw.githubusercontent.com/.../backends/dist/intl/{gallery,library}.yaml` |
+| Add-on library index | `gh-proxy.com/.../releases/latest/download/addons-index-cn.yaml` | `.../releases/latest/download/addons-index-intl.yaml` |
 | Backend OCI image | `ghcr.nju.edu.cn/shijianjs/localai-unlimited-svg:...` | `ghcr.io/shijianjs/localai-unlimited-svg:...` |
 | Model weights | ModelScope | Hugging Face |
 
-The add-on's **Setup** tab picks the right indexes automatically from the UI language.
+The add-on's **Setup** tab has a checkbox (**Use China mirror sources**). It defaults to on in Chinese UI and off in English UI, can be toggled independently, and persists in the browser. The cn YAML files also carry Chinese comments and descriptions; the intl files are English.
 
 ## 1. Install the add-on
 
 **Option A — from the prebuilt zip (simplest):**
 
-1. Download `image-to-svg-0.1.0-linux-amd64.zip` from the [latest Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest).
+1. Download `image-to-svg-0.1.1-linux-amd64.zip` from the [latest Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest).
 2. In LocalAI, open **Add-ons → Install from file** and upload the zip.
 
 **Option B — from the registry URL (recommended for upgrades):**
@@ -34,7 +37,7 @@ From the CLI against a running LocalAI:
 ```bash
 python scripts/install_addon.py --url http://localhost:6547
 # or point at a downloaded Release zip:
-python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.0-linux-amd64.zip
+python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.1-linux-amd64.zip
 ```
 
 If LocalAI was started without sign-in and refuses add-on installation with `no_auth`, temporarily set `LOCALAI_ADDON_HOST_UI_GRANTS_WITHOUT_AUTH=true`, install, then restart without the flag.

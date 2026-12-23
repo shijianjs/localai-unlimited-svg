@@ -1,5 +1,8 @@
 // Pure source-registration logic, mirroring scripts/apply_sources.py.
 // The init page uses these through sdk.core.fetch('/api/library/sources').
+// Each edition (cn / intl) has its own generated YAML under dist/<region>/.
+
+import type { Region } from '../shared/i18n'
 
 export interface SourceInfo {
   id: string
@@ -22,14 +25,16 @@ export interface SourcePayload {
 
 const SOURCES = {
   model: {
-    gallery: ['unlimited-svg-models', 'Unlimited-SVG models', 'models/dist/gallery.yaml'],
-    library: ['unlimited-svg-models-library', 'Unlimited-SVG model library', 'models/dist/library.yaml'],
+    gallery: ['unlimited-svg-models', 'Unlimited-SVG models'],
+    library: ['unlimited-svg-models-library', 'Unlimited-SVG model library'],
   },
   backend: {
-    gallery: ['unlimited-svg-backends', 'Unlimited-SVG backends', 'backends/dist/gallery.yaml'],
-    library: ['unlimited-svg-backends-library', 'Unlimited-SVG backend library', 'backends/dist/library.yaml'],
+    gallery: ['unlimited-svg-backends', 'Unlimited-SVG backends'],
+    library: ['unlimited-svg-backends-library', 'Unlimited-SVG backend library'],
   },
 } as const
+
+const DIR = { model: 'models', backend: 'backends' } as const
 
 const FORMAT_HINTS = [
   'official-models', 'official-backends',
@@ -44,21 +49,23 @@ export function detectFormat(existing: SourceInfo[], requested: string): 'galler
 }
 
 export function sourcePayload(kind: 'model' | 'backend', fmt: 'gallery' | 'library',
-  base: string): SourcePayload {
-  const [id, name, rel] = SOURCES[kind][fmt]
+  base: string, reg: Region): SourcePayload {
+  const [id, name] = SOURCES[kind][fmt]
+  const rel = `${DIR[kind]}/dist/${reg}/${fmt}.yaml`
   return { kind, id, name, url: `${base.replace(/\/$/, '')}/${rel}`, format: fmt }
 }
 
 export function desiredSources(fmt: 'gallery' | 'library', base: string,
-  withBackends: boolean): SourcePayload[] {
+  reg: Region, withBackends: boolean): SourcePayload[] {
   return (withBackends ? (['model', 'backend'] as const) : (['model'] as const))
-    .map((kind) => sourcePayload(kind, fmt, base))
+    .map((kind) => sourcePayload(kind, fmt, base, reg))
 }
 
-export function staleSources(fmt: 'gallery' | 'library', base: string): SourcePayload[] {
+export function staleSources(fmt: 'gallery' | 'library', base: string,
+  reg: Region): SourcePayload[] {
   const other = fmt === 'gallery' ? 'library' : 'gallery'
   return [
-    sourcePayload('model', other, base),
-    sourcePayload('backend', other, base),
+    sourcePayload('model', other, base, reg),
+    sourcePayload('backend', other, base, reg),
   ]
 }

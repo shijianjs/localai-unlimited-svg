@@ -34,7 +34,7 @@ Every finished SVG is archived in IndexedDB, so it survives reloads and is never
 
 ## Setup
 
-See [Installation → Initialize the registries](./installation.md#2-initialize-the-registries). It shows the current region, the list of `unlimited-svg-*` library sources with enabled status, a one-click **Initialize now** button, a refresh button, an operation log, and links to the add-on registry URL and GitHub Release.
+See [Installation → Initialize the registries](./installation.md#2-initialize-the-registries). It has a **Use China mirror sources** checkbox (cn/intl edition), shows the current edition, the list of `unlimited-svg-*` library sources with enabled status, a one-click **Initialize now** button, a refresh button, an operation log, and links to the edition's add-on registry URL and GitHub Release.
 
 ## Language
 

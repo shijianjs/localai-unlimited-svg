@@ -43,7 +43,7 @@ addons/image-to-svg/
 
 **关于 `ui/sdk.d.ts`**：它不是上游发布的官方类型包，而是本插件按 `SDK_VERSION = 2` 自维护的一份类型声明，仅覆盖桥接需要的 `sdk.React` / `sdk.core.fetch` / `sdk.notify`，用于 `npm run typecheck`。上游 `core/http/react-ui` 为纯 JS/JSX，未随包提供 `.d.ts`。若上游升级 SDK，需同步核对这一份声明。
 
-打包结果：`dist/addons/image-to-svg-0.1.0-linux-amd64.zip`（不提交，构建产生）。
+打包结果：`dist/addons/image-to-svg-0.1.1-linux-amd64.zip`（不提交，构建产生）。
 
 ## 为什么是 UI-only + idle
 
@@ -184,7 +184,7 @@ mainPage: /app/addons/image-to-svg/convert
 
 ## 中英双语 + 初始化页 + Release 安装（2026-12-23，generation 22）
 
-- 语言：`shared/i18n.ts` 按 `navigator.language` 与 `localStorage` 选 `zh`/`en`，页头语言按钮切换并 reload（历史在 IndexedDB 保留）；所有面向用户字符串（含 `domain/` 报错与迁移元数据）走 `t()`。中文下 `addons-index.yaml` 走 `gh-proxy.com`、引擎镜像走南大 `ghcr.nju.edu.cn`、模型走 ModelScope；英文下走 GitHub / ghcr 原址。
+- 语言与版本：`shared/i18n.ts` 按 `navigator.language` 与 `localStorage` 选 `zh`/`en`，页头语言按钮切换并 reload（历史在 IndexedDB 保留）；所有面向用户字符串（含 `domain/` 报错与迁移元数据）走 `t()`。区域版本 `region`（`cn`/`intl`）独立于语言并可单独持久化，默认中文→`cn`、英文→`intl`；「初始化」页的「使用国内版源」勾选框切换并原地更新链接与一键初始化目标。三套注册表均分 cn/intl 两版：模型 cn=ModelScope / intl=Hugging Face，后端 cn=南大 `ghcr.nju.edu.cn` 主 URI + `ghcr.io` mirror / intl=`ghcr.io` 主 URI，插件 cn=`addons-index-cn.yaml`（artifact 经 `gh-proxy.com`）/ intl=`addons-index-intl.yaml`（直连 GitHub）。
 - 初始化页：第三个主 tab「初始化」（`<ish-setup>`，第 15 个语义标签，`sheet.ts` 现为 6 份 CSS sheet），通过 `sdk.core.fetch('/api/library/sources')` 读取并展示 `unlimited-svg-*` 源状态；「一键初始化」调用 `domain/sources.ts`（`apply_sources.py` 的前端移植）注册模型与后端索引，提示重启 LocalAI；提供插件注册表 URL 与 Release 链接。
-- 默认安装改为 Release 二进制（`image-to-svg-<version>-linux-amd64.zip`）或把 `releases/latest/download/addons-index.yaml` 注册为 `addon` library source 后从目录安装；`.github/workflows/addon.yml` 在 `v*` tag 时自动打包并发布，不再要求用户本地搭环境构建。
+- 默认安装改为 Release 二进制（`image-to-svg-<version>-linux-amd64.zip`）或把 `releases/latest/download/addons-index-cn.yaml`（国外 `addons-index-intl.yaml`）注册为 `addon` library source 后从目录安装；`.github/workflows/addon.yml` 在 `v*` tag 时自动打包并发布，不再要求用户本地搭环境构建。
 - 验证：`npm run typecheck` + `npm run build` 通过；Playwright `check_setup_i18n.mjs` 全绿（中英切换、Setup 页刷新读到 10 个源、2 条已启用、区域链接正确、32 图标、6 sheet、`errors: []`）。

@@ -3,13 +3,15 @@ name: Publish add-on release
 # Builds the "Image to SVG" add-on (UI bundle + Linux/amd64 Go executable),
 # packages the zip, and attaches both the zip and a digest-pinned add-on
 # library index to a GitHub Release. Users then install from the LocalAI
-# Add-ons catalog by registering the release's addons-index.yaml as an addon
+# Add-ons catalog by registering the release's addons-index-cn.yaml or
+# addons-index-intl.yaml as an addon
 # library source — no local source build required.
 #
 # Trigger on a v* tag (same tag that publishes the backend images) or manually.
 # Files attached to the release:
 #   image-to-svg-<version>-linux-amd64.zip
-#   addons-index.yaml
+#   addons-index-cn.yaml    (zip via gh-proxy, Chinese comments)
+#   addons-index-intl.yaml  (zip straight from GitHub, English comments)
 
 on:
   push:
@@ -71,7 +73,7 @@ jobs:
             ARTIFACT="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/$(basename "$ZIP")"
           fi
           python scripts/generate_addon_index.py --zip "$ZIP" \
-            --artifact-url "$ARTIFACT" --out dist/addons/addons-index.yaml
+            --artifact-url "$ARTIFACT" --region both --out-dir dist/addons
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
 
       - name: Attach artifacts to GitHub Release
@@ -86,4 +88,5 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --generate-notes
           fi
-          gh release upload "$TAG" "$ZIP" dist/addons/addons-index.yaml --clobber
+          gh release upload "$TAG" "$ZIP" \
+            dist/addons/addons-index-cn.yaml dist/addons/addons-index-intl.yaml --clobber

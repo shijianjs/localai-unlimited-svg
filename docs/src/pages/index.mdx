@@ -38,7 +38,7 @@ A patched llama.cpp `grpc-server` built by GitHub CI into CPU and CUDA 12 OCI im
 </dfk-feature>
 
 <dfk-feature icon="lucide:database" title="Model registry">
-Gallery and library indexes for all five official Unlimited-SVG quantizations (plus a BF16-projector variant), with ModelScope file URIs pinned by sha256. One click in the add-on's Setup tab registers them as library sources.
+Gallery and library indexes for all five official Unlimited-SVG quantizations (plus a BF16-projector variant), generated as separate China (ModelScope) and global (Hugging Face) editions with sha256-pinned files. One click in the add-on's Setup tab registers the edition you pick.
 </dfk-feature>
 
 <dfk-feature icon="lucide:image" title="Image to SVG add-on">
@@ -46,11 +46,11 @@ Upload images, tune sampling, repeat trials, batch generate, stream live, replay
 </dfk-feature>
 
 <dfk-feature icon="lucide:globe" title="Bilingual, region-aware">
-Chinese defaults to mainland-China-reachable mirrors (gh-proxy, NJU ghcr, ModelScope); English uses the canonical GitHub / ghcr addresses. Switch language with one click in the header.
+Every registry ships separate China and global editions (ModelScope / NJU ghcr / gh-proxy vs Hugging Face / ghcr.io / GitHub). The Setup tab has a checkbox to pick one; switch UI language with one click in the header.
 </dfk-feature>
 
 <dfk-feature icon="lucide:package" title="Install from a Release, not from source">
-Prebuilt add-on zip and digest-pinned `addons-index.yaml` published to GitHub Releases; register the index URL as an addon library source and install from the catalog — no local build.
+Prebuilt add-on zip and digest-pinned `addons-index-cn.yaml` / `addons-index-intl.yaml` published to GitHub Releases; register the index URL for your region as an addon library source and install from the catalog — no local build.
 </dfk-feature>
 
 <dfk-feature icon="lucide:plug-zap" title="One-click registry setup">
@@ -66,7 +66,7 @@ The add-on's Setup tab registers the model and backend indexes into the running 
 
 ```bash title="no local build required"
 # 1. Install the prebuilt add-on zip from the GitHub Release, or register
-#    releases/latest/download/addons-index.yaml as an addon library source.
+#    releases/latest/download/addons-index-intl.yaml as an addon library source.
 # 2. Open the add-on -> Setup tab -> Initialize now -> restart LocalAI.
 # 3. Backends -> Available -> install unlimited-svg-cuda12 or unlimited-svg-cpu.
 ```

@@ -20,8 +20,8 @@ docs/       本站点，以及仓库内的 addon.md / registry.md / verification
 ## 校验注册表
 
 ```bash
-python models/generate.py
-python backends/generate.py
+python models/generate.py      # 默认 --region both -> models/dist/{cn,intl}/
+python backends/generate.py    # -> backends/dist/{cn,intl}/
 python -m unittest discover -s tests -v
 ```
 

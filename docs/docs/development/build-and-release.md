@@ -14,7 +14,7 @@ Releases are produced entirely by GitHub Actions using the built-in `GITHUB_TOKE
 - `latest-cpu` from `backend/Dockerfile`
 - `latest-gpu-nvidia-cuda-12` from `backend/Dockerfile.gpu.ci`
 
-On failure or success, check the workflow run before pointing users at new tags. The `backend/generate.py` script produces the gallery/library indexes referencing the NJU mirror (`ghcr.nju.edu.cn`) with `ghcr.io` as a mirror.
+On failure or success, check the workflow run before pointing users at new tags. The `backends/generate.py` script produces two editions of the gallery/library indexes: `cn` references the NJU mirror (`ghcr.nju.edu.cn`) with `ghcr.io` as fallback, `intl` uses `ghcr.io` directly.
 
 ## Add-on release — `.github/workflows/addon.yml`
 
@@ -24,10 +24,10 @@ On failure or success, check the workflow run before pointing users at new tags.
 2. Checkout LocalAI at `LOCALAI_REF` for the Go build context.
 3. `docker build --build-context "localai=localai-src" -f addons/image-to-svg/Dockerfile --output type=local,dest=addons/image-to-svg/dist` to produce the Linux/amd64 `image-to-svg` executable.
 4. `python scripts/package_addon.py` to build `dist/addons/image-to-svg-<version>-linux-amd64.zip` with `zip-manifest.json`.
-5. `python scripts/generate_addon_index.py --zip "$ZIP" --artifact-url "$ARTIFACT" --out dist/addons/addons-index.yaml` to produce the digest-pinned add-on library index.
-6. `gh release create "$TAG"` and `gh release upload` both the zip and `addons-index.yaml`.
+5. `python scripts/generate_addon_index.py --zip "$ZIP" --artifact-url "$ARTIFACT" --region both --out-dir dist/addons` to produce the two digest-pinned add-on library indexes (`addons-index-cn.yaml` and `addons-index-intl.yaml`).
+6. `gh release create "$TAG"` and `gh release upload` the zip plus both indexes.
 
-Users register `releases/latest/download/addons-index.yaml` as an `addon` library source (or download the zip directly) — no local build.
+Users register `releases/latest/download/addons-index-cn.yaml` (China) or `addons-index-intl.yaml` (global) as an `addon` library source (or download the zip directly) — no local build.
 
 ## Documentation site — `.github/workflows/DeployDocs.yml`
 
@@ -43,4 +43,4 @@ python scripts/package_addon.py
 python scripts/generate_addon_index.py
 ```
 
-The generated `dist/addons/index.yaml` is a development artifact (gitignored); the released `addons-index.yaml` lives on the GitHub Release.
+The generated `dist/addons/*.yaml` files are development artifacts (gitignored); the released `addons-index-cn.yaml` and `addons-index-intl.yaml` live on the GitHub Release.

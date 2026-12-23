@@ -5,7 +5,8 @@ Unlike localai-cn-sources, this project only adds two supplemental sources;
 it never disables the shipped official ones.
 
 Usage:
-    python scripts/apply_sources.py                       # default gh-proxy URLs (works in China)
+    python scripts/apply_sources.py                       # cn edition (gh-proxy URLs, works in China)
+    python scripts/apply_sources.py --region intl         # global edition (raw GitHub, HF / ghcr.io)
     python scripts/apply_sources.py --format library      # register library-format indexes
     python scripts/apply_sources.py --base-url http://127.0.0.1:8000
     python scripts/apply_sources.py --no-backends         # model source only (EXTERNAL_GRPC_BACKENDS mode)
@@ -27,18 +28,24 @@ from typing import Any
 
 UA = "localai-unlimited-svg/0.1"
 UPSTREAM_BASE = "https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main"
-# raw.githubusercontent.com is unreliable from mainland China; route the YAML
-# source through gh-proxy by default. Override with --base-url if needed.
+# raw.githubusercontent.com is unreliable from mainland China; route the cn
+# edition's YAML source through gh-proxy. Override with --base-url if needed.
 DEFAULT_BASE = "https://gh-proxy.com/" + UPSTREAM_BASE
 
+REGION_BASES = {
+    "cn": DEFAULT_BASE,
+    "intl": UPSTREAM_BASE,
+}
+
+# (id, name, relative path template with {region})
 SOURCES = {
     "model": {
-        "gallery": ("unlimited-svg-models", "Unlimited-SVG models", "models/dist/gallery.yaml"),
-        "library": ("unlimited-svg-models-library", "Unlimited-SVG model library", "models/dist/library.yaml"),
+        "gallery": ("unlimited-svg-models", "Unlimited-SVG models", "models/dist/{region}/gallery.yaml"),
+        "library": ("unlimited-svg-models-library", "Unlimited-SVG model library", "models/dist/{region}/library.yaml"),
     },
     "backend": {
-        "gallery": ("unlimited-svg-backends", "Unlimited-SVG backends", "backends/dist/gallery.yaml"),
-        "library": ("unlimited-svg-backends-library", "Unlimited-SVG backend library", "backends/dist/library.yaml"),
+        "gallery": ("unlimited-svg-backends", "Unlimited-SVG backends", "backends/dist/{region}/gallery.yaml"),
+        "library": ("unlimited-svg-backends-library", "Unlimited-SVG backend library", "backends/dist/{region}/library.yaml"),
     },
 }
 
@@ -104,13 +111,13 @@ def source_url(base_url: str, rel: str) -> str:
     return f"{base_url.rstrip('/')}/{rel}"
 
 
-def source_payload(kind: str, fmt: str, base_url: str) -> dict[str, Any]:
+def source_payload(kind: str, fmt: str, base_url: str, region: str = "cn") -> dict[str, Any]:
     sid, name, rel = SOURCES[kind][fmt]
     return {
         "kind": kind,
         "id": sid,
         "name": name,
-        "url": source_url(base_url, rel),
+        "url": source_url(base_url, rel.format(region=region)),
         "format": fmt,
     }
 
@@ -123,9 +130,10 @@ def detect_format(existing: dict[str, Any], requested: str) -> str:
     return "gallery"
 
 
-def desired_sources(fmt: str, base_url: str, with_backends: bool) -> list[dict[str, Any]]:
+def desired_sources(fmt: str, base_url: str, with_backends: bool,
+                    region: str = "cn") -> list[dict[str, Any]]:
     kinds = ["model", "backend"] if with_backends else ["model"]
-    return [source_payload(kind, fmt, base_url) for kind in kinds]
+    return [source_payload(kind, fmt, base_url, region) for kind in kinds]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -141,9 +149,15 @@ def main(argv: list[str] | None = None) -> int:
         help="LocalAI API key, if authentication is enabled",
     )
     parser.add_argument(
+        "--region",
+        choices=["cn", "intl"],
+        default=os.environ.get("UNLIMITED_SVG_REGION", "cn"),
+        help="registry edition: cn (ModelScope/NJU ghcr via gh-proxy) or intl (HF/ghcr.io direct; default: cn)",
+    )
+    parser.add_argument(
         "--base-url",
-        default=os.environ.get("UNLIMITED_SVG_SOURCE_BASE", DEFAULT_BASE),
-        help="base URL for the generated YAML files (default: %(default)s)",
+        default=os.environ.get("UNLIMITED_SVG_SOURCE_BASE", ""),
+        help="base URL for the generated YAML files (default: region's base)",
     )
     parser.add_argument(
         "--format",
@@ -167,13 +181,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
+    base_url = args.base_url or REGION_BASES[args.region]
     existing = {s["id"]: s for s in (listing or {}).get("sources", []) if isinstance(s, dict)}
     fmt = detect_format(existing, args.format)
-    wanted = desired_sources(fmt, args.base_url, not args.no_backends)
+    wanted = desired_sources(fmt, base_url, not args.no_backends, args.region)
     other = "library" if fmt == "gallery" else "gallery"
-    stale = [source_payload(kind, other, args.base_url) for kind in ("model", "backend")]
+    stale = [source_payload(kind, other, base_url, args.region) for kind in ("model", "backend")]
 
-    print(f"format: {fmt}" + (" (auto-detected)" if args.format == "auto" else ""))
+    print(f"region: {args.region} · format: {fmt}" + (" (auto-detected)" if args.format == "auto" else ""))
     if args.dry_run:
         for src in stale:
             cur = existing.get(src["id"])

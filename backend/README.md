@@ -82,7 +82,7 @@ docker build \
 标签刻意不带 `amd64`：LocalAI 的 `IsBackendCompatible` 把 `name + uri` 里的 `amd` 子串
 当作 AMD/ROCm 专用标记，会让 CPU 镜像在 NVIDIA 宿主上被过滤掉。
 
-这两个标签正是 `backends/dist/*.yaml` 里声明的 OCI 镜像，所以发布后别人可以直接从
+这两个标签正是 `backends/dist/{cn,intl}/*.yaml` 里声明的 OCI 镜像，所以发布后别人可以直接从
 LocalAI 后端列表安装（meta backend 按宿主能力自动选 CPU 或 CUDA 12）。`CUDA_ARCHITECTURES`
 默认 `86`（RTX 3080 Ti），可在 workflow_dispatch 或构建时改成 `"75;80;86;89;90"` 覆盖更多卡。
 

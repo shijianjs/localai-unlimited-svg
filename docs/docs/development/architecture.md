@@ -11,7 +11,7 @@ Each change should answer: *which extension layer does it land on, and what does
 | --- | --- | --- | --- |
 | Engine | `backend/` | OCI image + gRPC Backend service | `grpc-server` image |
 | Model | `models/`, `backends/` | gallery + library dual-format indexes | YAML indexes + `apply_sources.py` |
-| UI | `addons/` | add-on UI + `sdk.core.fetch` | packaged zip + `addons-index.yaml` |
+| UI | `addons/` | add-on UI + `sdk.core.fetch` | packaged zip + `addons-index-cn/intl.yaml` |
 
 ## Engine layer
 
@@ -46,4 +46,4 @@ The UI is TypeScript + retained-mode native DOM in a single shadow root:
 
 ## Registry publishing contract
 
-The add-on index (`addons-index.yaml`) is a YAML block list of `catalog.Release` entries pinned by the zip's SHA256 (`digest`), with `artifact`, `os`, `arch`, `version`, `channel` and localized `ui` fields. Add-on entries cannot carry the backend-only `urls` field. Register the index URL as an `addon` library source and install from the catalog — see [Build and release](./build-and-release.md).
+The add-on index (`addons-index-cn.yaml` / `addons-index-intl.yaml`) is a YAML block list of `catalog.Release` entries pinned by the zip's SHA256 (`digest`), with `artifact`, `os`, `arch`, `version`, `channel` and localized `ui` fields. The cn file proxies the zip through gh-proxy.com; the intl file links GitHub directly. Add-on entries cannot carry the backend-only `urls` field. Register the index URL as an `addon` library source and install from the catalog — see [Build and release](./build-and-release.md).

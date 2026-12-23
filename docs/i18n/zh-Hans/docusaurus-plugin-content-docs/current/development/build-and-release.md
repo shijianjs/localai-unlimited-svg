@@ -14,7 +14,7 @@ title: 构建与发版
 - `latest-cpu`（`backend/Dockerfile`）
 - `latest-gpu-nvidia-cuda-12`（`backend/Dockerfile.gpu.ci`）
 
-`backend/generate.py` 生成的 gallery/library 索引主 URI 指向南大镜像 `ghcr.nju.edu.cn`，`ghcr.io` 作 mirror。
+`backends/generate.py` 生成 cn/intl 两版 gallery/library 索引：`cn` 主 URI 指向南大镜像 `ghcr.nju.edu.cn`、`ghcr.io` 作 mirror；`intl` 直接用 `ghcr.io`。
 
 ## 插件 Release — `.github/workflows/addon.yml`
 
@@ -24,10 +24,10 @@ title: 构建与发版
 2. checkout LocalAI 的 `LOCALAI_REF` 作为 Go 构建上下文；
 3. `docker build --build-context "localai=localai-src" -f addons/image-to-svg/Dockerfile --output type=local,dest=addons/image-to-svg/dist` 产出 Linux/amd64 的 `image-to-svg` 可执行文件；
 4. `python scripts/package_addon.py` 打包 `dist/addons/image-to-svg-<version>-linux-amd64.zip`（含 `zip-manifest.json`）；
-5. `python scripts/generate_addon_index.py --zip "$ZIP" --artifact-url "$ARTIFACT" --out dist/addons/addons-index.yaml` 生成按 sha256 固定的插件库索引；
-6. `gh release create "$TAG"` 并把 zip 与 `addons-index.yaml` 上传到 Release。
+5. `python scripts/generate_addon_index.py --zip "$ZIP" --artifact-url "$ARTIFACT" --region both --out-dir dist/addons` 生成按 sha256 固定的两份插件库索引（`addons-index-cn.yaml` 与 `addons-index-intl.yaml`）；
+6. `gh release create "$TAG"` 并把 zip 与两份索引上传到 Release。
 
-用户把 `releases/latest/download/addons-index.yaml` 注册为 `addon` library source（或直接下载 zip）——无需本地构建。
+用户把 `releases/latest/download/addons-index-cn.yaml`（国内）或 `addons-index-intl.yaml`（国外）注册为 `addon` library source（或直接下载 zip）——无需本地构建。
 
 ## 文档站 — `.github/workflows/DeployDocs.yml`
 
@@ -41,4 +41,4 @@ python scripts/package_addon.py
 python scripts/generate_addon_index.py
 ```
 
-生成的 `dist/addons/index.yaml` 是开发产物（已 gitignore）；正式发布的 `addons-index.yaml` 挂在 GitHub Release 上。
+生成的 `dist/addons/*.yaml` 是开发产物（已 gitignore）；正式发布的 `addons-index-cn.yaml` 与 `addons-index-intl.yaml` 挂在 GitHub Release 上。

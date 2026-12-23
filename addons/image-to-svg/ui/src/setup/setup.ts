@@ -3,32 +3,47 @@
 // Retained mode: all nodes are built once; named setters update status/log.
 
 import { el, icon, setText, setClass } from '../shared/dom'
-import { t, lang, sourceBase, addonIndexUrl, RELEASE_URL } from '../shared/i18n'
+import { t, lang, region, switchRegion, sourceBase, addonIndexUrl, RELEASE_URL } from '../shared/i18n'
+import type { Region } from '../shared/i18n'
 import type { SourceInfo } from '../domain/sources'
+
+export interface ApplyArgs {
+  base: string
+  edition: Region
+}
 
 export interface SetupHost {
   listSources(): Promise<SourceInfo[]>
-  applySources(base: string): Promise<string[]>
+  applySources(args: ApplyArgs): Promise<string[]>
 }
 
 export class SetupView {
   readonly root: HTMLElement
+  private readonly regionCheck: HTMLInputElement
   private readonly regionNote: HTMLElement
   private readonly statusList: HTMLElement
   private readonly log: HTMLElement
   private readonly applyBtn: HTMLButtonElement
   private readonly refreshBtn: HTMLButtonElement
+  private readonly addonIndexLink: HTMLAnchorElement
   private readonly host: SetupHost
   private busy = false
   private lines: string[] = []
 
   constructor(host: SetupHost) {
     this.host = host
+    this.regionCheck = el('input', { type: 'checkbox', class: 'ish-region-check',
+      checked: region() === 'cn',
+      onChange: () => {
+        switchRegion(this.regionCheck.checked ? 'cn' : 'intl')
+        this.syncRegion()
+        void this.refresh()
+      } })
     this.regionNote = el('p', { class: 'ish-muted' })
     this.statusList = el('div', { class: 'ish-setup-list' })
     this.log = el('pre', { class: 'ish-setup-log' })
     this.applyBtn = el('button', { type: 'button', class: 'ish-btn ish-btn--primary',
-      title: t('注册模型与推理引擎源', 'Register model and backend sources'),
+      title: t('注册所选版本的模型与推理引擎源', 'Register model and backend sources for the selected edition'),
       onClick: () => { void this.apply() } },
       icon('lucide:rocket'), t('一键初始化', 'Initialize now'))
     this.refreshBtn = el('button', { type: 'button', class: 'ish-btn',
@@ -36,9 +51,11 @@ export class SetupView {
       onClick: () => { void this.refresh() } },
       icon('lucide:refresh-cw'), t('刷新状态', 'Refresh status'))
 
+    this.addonIndexLink = el('a', { class: 'ish-link', href: addonIndexUrl(),
+      target: '_blank', rel: 'noreferrer' },
+      icon('lucide:link'), t('插件注册表 URL', 'Add-on registry URL'))
     const links = el('div', { class: 'ish-setup-links' },
-      el('a', { class: 'ish-link', href: addonIndexUrl(), target: '_blank', rel: 'noreferrer' },
-        icon('lucide:link'), t('插件注册表 URL', 'Add-on registry URL')),
+      this.addonIndexLink,
       el('a', { class: 'ish-link', href: RELEASE_URL, target: '_blank', rel: 'noreferrer' },
         icon('lucide:package'), t('GitHub Release', 'GitHub Release')))
 
@@ -50,11 +67,21 @@ export class SetupView {
       el('p', { class: 'ish-muted' },
         t('插件本身已装好；要把 Unlimited-SVG 的推理引擎和模型接入 LocalAI，需要把两份索引注册为 library source。点一次即可，然后重启 LocalAI。',
           'The add-on is installed. To connect the Unlimited-SVG engine and models to LocalAI, register the two indexes as library sources. Click once, then restart LocalAI.')),
+      el('label', { class: 'ish-region-toggle', title: t('勾选后使用国内版索引与镜像，取消则使用 GitHub / Hugging Face / ghcr 原址',
+        'Check for China mirrors and localized indexes, uncheck for GitHub / Hugging Face / ghcr upstream') },
+        this.regionCheck,
+        t('使用国内版源（ModelScope / 南大 ghcr / gh-proxy）',
+          'Use China mirror sources (ModelScope / NJU ghcr / gh-proxy)')),
       this.regionNote,
       el('div', { class: 'ish-actions' }, this.applyBtn, this.refreshBtn),
       this.statusList,
       el('div', { class: 'ish-setup-log-wrap' }, this.log),
       links)
+  }
+
+  /** Keep the edition-dependent link in sync with the checkbox. */
+  private syncRegion(): void {
+    this.addonIndexLink.setAttribute('href', addonIndexUrl())
   }
 
   /** Reload source status once the tab is shown or a change completes. */
@@ -77,7 +104,7 @@ export class SetupView {
     this.lines = []
     this.setLog(t('正在注册 Unlimited-SVG 源 …', 'Registering Unlimited-SVG sources …'))
     try {
-      const steps = await this.host.applySources(sourceBase())
+      const steps = await this.host.applySources({ base: sourceBase(), edition: region() })
       this.lines.push(...steps)
       this.pushLog(t('完成。重启 LocalAI 后，模型与后端列表才会出现新增条目。',
         'Done. Restart LocalAI for the new models and backends to appear.'))
@@ -92,10 +119,15 @@ export class SetupView {
 
   private renderSources(sources: SourceInfo[]): void {
     const ours = sources.filter((s) => s.id.startsWith('unlimited-svg'))
-    const base = sourceBase()
+    const reg = region()
+    const base = sourceBase(reg)
     setText(this.regionNote, lang() === 'zh'
-      ? `当前区域：中国大陆（索引经 gh-proxy 拉取，模型走 ModelScope，引擎镜像走南大 ghcr 镜像）。源地址前缀 ${base}`
-      : `Region: global (indexes from raw.githubusercontent.com, engine images from ghcr.io). Source prefix ${base}`)
+      ? (reg === 'cn'
+        ? `已选国内版：索引经 gh-proxy 拉取，模型走 ModelScope，引擎镜像走南大 ghcr 镜像。源地址前缀 ${base}`
+        : `已选国外版：索引直连 GitHub，模型走 Hugging Face，引擎镜像走 ghcr.io。源地址前缀 ${base}`)
+      : (reg === 'cn'
+        ? `Edition: China mirror — indexes via gh-proxy, models from ModelScope, engine images from the NJU ghcr mirror. Source prefix ${base}`
+        : `Edition: Global — indexes from raw.githubusercontent.com, models from Hugging Face, engine images from ghcr.io. Source prefix ${base}`))
     this.statusList.replaceChildren()
     if (!ours.length) {
       this.statusList.append(el('div', { class: 'ish-empty ish-empty--inline' },

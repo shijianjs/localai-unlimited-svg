@@ -37,7 +37,7 @@ import styles from '@site/src/pages/index.module.css';
 </dfk-feature>
 
 <dfk-feature icon="lucide:database" title="模型注册表">
-为官方全部 5 档 Unlimited-SVG 量化（外加一档 BF16 投影变体）生成 gallery 与 library 双格式索引，模型文件走 ModelScope 并按 sha256 固定。插件「初始化」页一键把它们注册为 library source。
+为官方全部 5 档 Unlimited-SVG 量化（外加一档 BF16 投影变体）生成 gallery 与 library 双格式索引，分国内版（ModelScope）与国外版（Hugging Face）两套，文件按 sha256 固定。插件「初始化」页勾选版本后一键注册为 library source。
 </dfk-feature>
 
 <dfk-feature icon="lucide:image" title="图片转 SVG 插件">
@@ -45,11 +45,11 @@ import styles from '@site/src/pages/index.module.css';
 </dfk-feature>
 
 <dfk-feature icon="lucide:globe" title="中英双语，区域自适应">
-中文默认走国内可达镜像（gh-proxy、南大 ghcr、ModelScope），英文走 GitHub / ghcr 原址；页头一键切换语言。
+每套注册表都分国内版与国外版（ModelScope / 南大 ghcr / gh-proxy 与 Hugging Face / ghcr.io / GitHub），初始化页勾选框切换；页头一键切换语言。
 </dfk-feature>
 
 <dfk-feature icon="lucide:package" title="从 Release 安装，不用自己搭环境">
-预编译插件 zip 与按 sha256 固定的 `addons-index.yaml` 发布到 GitHub Release；把索引 URL 注册为 addon library source 后从目录一键安装，无需本地构建。
+预编译插件 zip 与按 sha256 固定的 `addons-index-cn.yaml` / `addons-index-intl.yaml` 发布到 GitHub Release；把对应版本的索引 URL 注册为 addon library source 后从目录一键安装，无需本地构建。
 </dfk-feature>
 
 <dfk-feature icon="lucide:plug-zap" title="一键初始化注册表">
@@ -65,7 +65,7 @@ import styles from '@site/src/pages/index.module.css';
 
 ```bash title="无需本地构建"
 # 1. 从 GitHub Release 下载预编译的插件 zip，或把
-#    releases/latest/download/addons-index.yaml 注册为 addon library source。
+#    releases/latest/download/addons-index-cn.yaml 注册为 addon library source。
 # 2. 打开插件 -> 「初始化」标签页 -> 一键初始化 -> 重启 LocalAI。
 # 3. 「后端 → 可用」安装 unlimited-svg-cuda12 或 unlimited-svg-cpu。
 ```

@@ -20,8 +20,8 @@ docs/       this site plus in-repo addon.md / registry.md / verification.md
 ## Validate the registries
 
 ```bash
-python models/generate.py
-python backends/generate.py
+python models/generate.py      # --region both by default -> models/dist/{cn,intl}/
+python backends/generate.py    # -> backends/dist/{cn,intl}/
 python -m unittest discover -s tests -v
 ```
 

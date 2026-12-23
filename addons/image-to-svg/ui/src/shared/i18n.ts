@@ -4,21 +4,25 @@
 // construction, so switching the language persists the choice and reloads the
 // page. History lives in IndexedDB and survives the reload.
 //
-// Chinese (zh) defaults to mainland-China-reachable addresses: gh-proxy for
-// GitHub YAML, the NJU ghcr mirror for backend images, ModelScope for models.
-// English (en) uses the canonical upstream addresses.
+// Language and edition (cn / intl) are independent: both default to the
+// browser language (zh -> cn, en -> intl) but can be overridden separately.
+// The Setup tab has a checkbox to pick the edition; it persists in localStorage
+// and updates the page in place (no reload).
 
 export type Lang = 'zh' | 'en'
+export type Region = 'cn' | 'intl'
 
 const LANG_KEY = 'unlimited-svg-lang'
+const REGION_KEY = 'unlimited-svg-region'
 const RAW_UPSTREAM = 'https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main'
 const PROXY_PREFIX = 'https://gh-proxy.com/'
 export const REPO_URL = 'https://github.com/shijianjs/localai-unlimited-svg'
 export const RELEASE_URL = `${REPO_URL}/releases/latest`
 
-let current: Lang = detect()
+let current: Lang = detectLang()
+let currentRegion: Region = detectRegion()
 
-function detect(): Lang {
+function detectLang(): Lang {
   try {
     const saved = localStorage.getItem(LANG_KEY)
     if (saved === 'zh' || saved === 'en') return saved
@@ -26,7 +30,17 @@ function detect(): Lang {
   return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en'
 }
 
+function detectRegion(): Region {
+  try {
+    const saved = localStorage.getItem(REGION_KEY)
+    if (saved === 'cn' || saved === 'intl') return saved
+  } catch { /* private mode */ }
+  return current === 'zh' ? 'cn' : 'intl'
+}
+
 export function lang(): Lang { return current }
+
+export function region(): Region { return currentRegion }
 
 export function t(zh: string, en: string): string {
   return current === 'zh' ? zh : en
@@ -39,19 +53,24 @@ export function switchLang(next: Lang): void {
   location.reload()
 }
 
-/** Base URL for the generated model/backend YAML indexes. */
-export function sourceBase(): string {
-  return current === 'zh' ? PROXY_PREFIX + RAW_UPSTREAM : RAW_UPSTREAM
+/** Persist the edition; the Setup view updates its own nodes in place. */
+export function switchRegion(next: Region): void {
+  currentRegion = next
+  try { localStorage.setItem(REGION_KEY, next) } catch { /* private mode */ }
 }
 
-/** URL of the digest-pinned add-on library index. */
-export function addonIndexUrl(): string {
-  return current === 'zh'
-    ? PROXY_PREFIX + `${RELEASE_URL}/download/addons-index.yaml`
-    : `${RELEASE_URL}/download/addons-index.yaml`
+/** Base URL for the generated YAML indexes of the selected edition. */
+export function sourceBase(reg: Region = currentRegion): string {
+  return reg === 'cn' ? PROXY_PREFIX + RAW_UPSTREAM : RAW_UPSTREAM
+}
+
+/** URL of the digest-pinned add-on library index for the selected edition. */
+export function addonIndexUrl(reg: Region = currentRegion): string {
+  const path = `${RELEASE_URL}/download/addons-index-${reg}.yaml`
+  return reg === 'cn' ? PROXY_PREFIX + path : path
 }
 
 /** URL of the prebuilt add-on zip (for the "download binary" button). */
 export function addonZipUrl(): string {
-  return `${RELEASE_URL}/download/image-to-svg-0.1.0-linux-amd64.zip`
+  return `${RELEASE_URL}/download/image-to-svg-0.1.1-linux-amd64.zip`
 }

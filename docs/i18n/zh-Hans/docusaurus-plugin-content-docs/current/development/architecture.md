@@ -11,7 +11,7 @@ title: 三层架构
 | --- | --- | --- | --- |
 | 引擎 | `backend/` | OCI 镜像 + gRPC Backend 服务 | `grpc-server` 镜像 |
 | 模型 | `models/`、`backends/` | gallery + library 双格式索引 | YAML 索引 + `apply_sources.py` |
-| UI | `addons/` | add-on UI + `sdk.core.fetch` | 打包 zip + `addons-index.yaml` |
+| UI | `addons/` | add-on UI + `sdk.core.fetch` | 打包 zip + `addons-index-cn/intl.yaml` |
 
 ## 引擎层
 
@@ -46,4 +46,4 @@ UI 是 TypeScript + 单 shadow root 内的原生保留模式 DOM：
 
 ## 注册表发布契约
 
-插件索引（`addons-index.yaml`）是按 zip 的 SHA256（`digest`）固定的 `catalog.Release` YAML block list，含 `artifact`、`os`、`arch`、`version`、`channel` 与本地化 `ui` 字段。插件条目不能带 backend-only 的 `urls` 字段。把索引 URL 注册为 `addon` library source 后从目录安装即可——见[构建与发版](./build-and-release.md)。
+插件索引（`addons-index-cn.yaml` / `addons-index-intl.yaml`）是按 zip 的 SHA256（`digest`）固定的 `catalog.Release` YAML block list，含 `artifact`、`os`、`arch`、`version`、`channel` 与本地化 `ui` 字段。国内版 artifact 经 gh-proxy.com 代理，国外版直连 GitHub。插件条目不能带 backend-only 的 `urls` 字段。把索引 URL 注册为 `addon` library source 后从目录安装即可——见[构建与发版](./build-and-release.md)。

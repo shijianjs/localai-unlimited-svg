@@ -9,20 +9,23 @@ title: 安装
 
 ## 区域与地址
 
-| 资源 | 中国大陆（中文界面默认） | 国际（英文界面） |
+三套注册表（模型、后端、插件）都分别生成国内版与国外版两个独立版本，不混在同一份文件里：
+
+| 资源 | 国内版（cn） | 国外版（intl） |
 | --- | --- | --- |
-| 模型 / 后端 YAML | `https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main/...` | `https://raw.githubusercontent.com/shijianjs/localai-unlimited-svg/main/...` |
-| 插件库索引 | `https://gh-proxy.com/https://github.com/shijianjs/localai-unlimited-svg/releases/latest/download/addons-index.yaml` | `https://github.com/shijianjs/localai-unlimited-svg/releases/latest/download/addons-index.yaml` |
+| 模型 YAML | `gh-proxy.com/.../models/dist/cn/{gallery,library}.yaml` | `raw.githubusercontent.com/.../models/dist/intl/{gallery,library}.yaml` |
+| 后端 YAML | `gh-proxy.com/.../backends/dist/cn/{gallery,library}.yaml` | `raw.githubusercontent.com/.../backends/dist/intl/{gallery,library}.yaml` |
+| 插件库索引 | `gh-proxy.com/.../releases/latest/download/addons-index-cn.yaml` | `.../releases/latest/download/addons-index-intl.yaml` |
 | 后端 OCI 镜像 | `ghcr.nju.edu.cn/shijianjs/localai-unlimited-svg:...` | `ghcr.io/shijianjs/localai-unlimited-svg:...` |
 | 模型权重 | ModelScope | Hugging Face |
 
-插件「初始化」页会根据界面语言自动选对索引。
+插件「初始化」页有一个「使用国内版源」勾选框：中文界面默认勾选、英文界面默认不勾选，可独立手动切换并记住选择。国内版 YAML 的注释与描述为中文，国外版为英文。
 
 ## 1. 安装插件
 
 **方式 A — 用现成 zip（最简单）：**
 
-1. 从[最新 Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest) 下载 `image-to-svg-0.1.0-linux-amd64.zip`。
+1. 从[最新 Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest) 下载 `image-to-svg-0.1.1-linux-amd64.zip`。
 2. 在 LocalAI 打开「附加组件 → 从文件安装」，上传 zip。
 
 **方式 B — 用注册表 URL（推荐，方便升级）：**
@@ -34,7 +37,7 @@ title: 安装
 ```bash
 python scripts/install_addon.py --url http://localhost:6547
 # 或指定已下载的 Release zip：
-python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.0-linux-amd64.zip
+python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.1-linux-amd64.zip
 ```
 
 若 LocalAI 未开启登录、并因 `no_auth` 拒绝安装插件，临时加 `LOCALAI_ADDON_HOST_UI_GRANTS_WITHOUT_AUTH=true` 启动，装好后再去掉该变量重启。
