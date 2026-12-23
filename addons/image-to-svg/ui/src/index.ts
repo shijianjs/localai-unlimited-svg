@@ -59,6 +59,34 @@ function isAbort(e: unknown): boolean {
   return Boolean(e && typeof e === 'object' && (e as Error).name === 'AbortError')
 }
 
+/** Name a pasted screenshot so repeated pastes never collide in history. */
+function pasteFilename(type: string): string {
+  const ext = (type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg')
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+  return `paste-${stamp}.${ext}`
+}
+
+/** Pull image files out of a ClipboardEvent (screenshots from Snipaste / OS / browser). */
+function clipboardImages(data: DataTransfer | null): File[] {
+  if (!data) return []
+  const out: File[] = []
+  for (const item of Array.from(data.items || [])) {
+    if (item.kind !== 'file' || !String(item.type || '').startsWith('image/')) continue
+    const file = item.getAsFile()
+    if (file) out.push(new File([file], pasteFilename(file.type || item.type), { type: file.type || item.type }))
+  }
+  if (!out.length) {
+    for (const file of Array.from(data.files || [])) {
+      if (String(file.type || '').startsWith('image/')) {
+        out.push(new File([file], pasteFilename(file.type), { type: file.type }))
+      }
+    }
+  }
+  return out
+}
+
 function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY)
@@ -121,6 +149,7 @@ class App {
     })
     this.workspaceView = new WorkspaceView({
       onAddFiles: () => this.fileInput.click(),
+      onPaste: () => { void this.pasteFromClipboard() },
       onGenerate: (id) => { void this.generateSingle(id) },
       onGenerateBatch: () => { void this.generateBatch() },
       onCancel: () => this.cancel(),
@@ -179,6 +208,7 @@ class App {
 
   /** Start async loads once the DOM is attached. */
   mount(): void {
+    document.addEventListener('paste', this.onDocumentPaste)
     void this.loadModels()
     void loadHistory().then((rows) => {
       if (this.mounted) this.history = Array.isArray(rows) ? rows : []
@@ -190,6 +220,7 @@ class App {
   /** Release object URLs, abort in-flight requests, drop the shadow tree. */
   dispose(): void {
     this.mounted = false
+    document.removeEventListener('paste', this.onDocumentPaste)
     this.abort?.abort()
     this.detailModal.close()
     for (const url of this.previews) URL.revokeObjectURL(url)
@@ -336,6 +367,44 @@ class App {
       }
     }
     return steps
+  }
+
+  /** Global paste handler: screenshots pasted anywhere on the page become work items. */
+  private readonly onDocumentPaste = (e: ClipboardEvent): void => {
+    if (!this.mounted || this.tab !== 'work' || this.busy) return
+    const files = clipboardImages(e.clipboardData || null)
+    if (!files.length) return
+    e.preventDefault()
+    this.addFiles(files)
+    this.notify.success(t('已粘贴图片', 'Pasted image'))
+  }
+
+  /** Explicit "paste" button: read Clipboard API when allowed, else guide Ctrl+V. */
+  private async pasteFromClipboard(): Promise<void> {
+    if (this.busy) return
+    if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+      this.notify.info(t('请按 Ctrl+V（Mac 为 ⌘V）粘贴截图', 'Press Ctrl+V (⌘V on Mac) to paste a screenshot'))
+      return
+    }
+    try {
+      const items = await navigator.clipboard.read()
+      const files: File[] = []
+      for (const item of items) {
+        const type = item.types.find((m) => String(m).startsWith('image/'))
+        if (!type) continue
+        const blob = await item.getType(type)
+        files.push(new File([blob], pasteFilename(type), { type }))
+      }
+      if (!files.length) {
+        this.notify.warning(t('剪贴板里没有图片，请先截图再粘贴', 'No image in clipboard; take a screenshot first'))
+        return
+      }
+      this.tab = 'work'
+      this.addFiles(files)
+      this.notify.success(t('已粘贴图片', 'Pasted image'))
+    } catch {
+      this.notify.info(t('浏览器未授权读取剪贴板，请直接按 Ctrl+V（Mac 为 ⌘V）粘贴', 'Clipboard read not permitted; press Ctrl+V (⌘V on Mac) instead'))
+    }
   }
 
   private addFiles(list: FileList | File[] | null): void {

@@ -10,6 +10,7 @@ import type { Attempt, RendererApi, WorkItem } from '../types'
 
 export interface WorkspaceHost {
   onAddFiles(): void
+  onPaste(): void
   onGenerate(id: string): void
   onGenerateBatch(): void
   onCancel(): void
@@ -248,6 +249,7 @@ class ItemCard {
 export class WorkspaceView {
   readonly root: HTMLElement
   private readonly addBtn: HTMLButtonElement
+  private readonly pasteBtn: HTMLButtonElement
   private readonly batchBtn: HTMLButtonElement
   private readonly batchLabel: HTMLElement
   private readonly cancelBtn: HTMLButtonElement
@@ -261,16 +263,18 @@ export class WorkspaceView {
   constructor(host: WorkspaceHost) {
     this.host = host
     this.addBtn = this.button(t('添加图片', 'Add images'), () => this.host.onAddFiles(), 'primary', 'lucide:image-plus', t('添加图片', 'Add images'))
+    this.pasteBtn = this.button(t('粘贴截图', 'Paste image'), () => this.host.onPaste(), '', 'lucide:clipboard-paste',
+      t('也可直接按 Ctrl+V（Mac 为 ⌘V）粘贴剪贴板里的截图', 'Or press Ctrl+V (⌘V on Mac) to paste a screenshot from the clipboard'))
     this.batchLabel = el('span', {}, t('批量生成', 'Batch generate'))
     this.batchBtn = this.button(this.batchLabel, () => this.host.onGenerateBatch(), 'primary', 'lucide:sparkles', t('批量生成所有已就绪图片', 'Batch generate all prepared images'))
     this.cancelBtn = iconButton(t('取消生成', 'Cancel generation'), 'lucide:x', () => this.host.onCancel())
     this.clearBtn = iconButton(t('清空工作区', 'Clear workspace'), 'lucide:trash-2', () => this.host.onClearWorkspace(), 'danger')
-    this.hint = el('p', { class: 'ish-muted' }, t('也可以把图片直接拖进页面。完成的 SVG 自动存入「历史」，清空工作区不会影响历史。', 'You can also drag images onto the page. Finished SVGs are archived in History; clearing the workspace does not affect it.'))
+    this.hint = el('p', { class: 'ish-muted' }, t('也可以把图片拖进页面，或按 Ctrl+V（Mac 为 ⌘V）粘贴截图。完成的 SVG 自动存入「历史」，清空工作区不会影响历史。', 'You can also drag images onto the page, or press Ctrl+V (⌘V on Mac) to paste a screenshot. Finished SVGs are archived in History; clearing the workspace does not affect it.'))
     this.empty = this.makeEmpty()
     this.grid = el('ish-grid', { class: 'ish-grid' })
     this.root = el('ish-workspace', { class: 'ish-workspace' },
       el('ish-toolbar', { class: 'ish-toolbar' },
-        el('div', { class: 'ish-actions' }, this.addBtn, this.batchBtn, this.cancelBtn, this.clearBtn),
+        el('div', { class: 'ish-actions' }, this.addBtn, this.pasteBtn, this.batchBtn, this.cancelBtn, this.clearBtn),
         this.hint),
       this.empty, this.grid)
   }
@@ -279,6 +283,7 @@ export class WorkspaceView {
   setItems(items: WorkItem[], busy: boolean, readyCount: number): void {
     setText(this.batchLabel, t(`批量生成（${readyCount}）`, `Batch generate (${readyCount})`))
     this.addBtn.disabled = busy
+    this.pasteBtn.disabled = busy
     this.batchBtn.disabled = busy || !readyCount
     setClass(this.cancelBtn, 'ish-hidden', !busy)
     this.clearBtn.disabled = busy || !items.length
@@ -318,7 +323,7 @@ export class WorkspaceView {
       icon('lucide:image'),
       el('h3', { class: 'ish-empty__title' }, t('还没有图片', 'No images yet')),
       el('p', { class: 'ish-empty__text' },
-        t('点这里选择图片，或把 PNG / JPEG / WebP 拖进来。图片会在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不会被上传到别处。', 'Choose images here or drag PNG / JPEG / WebP onto the page. Images are preprocessed in the browser to a 2048×2048 gray-padded input; originals are never uploaded elsewhere.')),
+        t('选择图片、把 PNG / JPEG / WebP 拖进来，或按 Ctrl+V（Mac 为 ⌘V）粘贴截图。图片会在浏览器里按官方 recipe 预处理为 2048×2048 灰底输入，原图不会被上传到别处。', 'Choose images, drag PNG / JPEG / WebP onto the page, or press Ctrl+V (⌘V on Mac) to paste a screenshot. Images are preprocessed in the browser to a 2048×2048 gray-padded input; originals are never uploaded elsewhere.')),
       pick)
   }
 

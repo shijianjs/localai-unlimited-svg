@@ -43,7 +43,7 @@ addons/image-to-svg/
 
 **关于 `ui/sdk.d.ts`**：它不是上游发布的官方类型包，而是本插件按 `SDK_VERSION = 2` 自维护的一份类型声明，仅覆盖桥接需要的 `sdk.React` / `sdk.core.fetch` / `sdk.notify`，用于 `npm run typecheck`。上游 `core/http/react-ui` 为纯 JS/JSX，未随包提供 `.d.ts`。若上游升级 SDK，需同步核对这一份声明。
 
-打包结果：`dist/addons/image-to-svg-0.1.1-linux-amd64.zip`（不提交，构建产生）。
+打包结果：`dist/addons/image-to-svg-0.1.2-linux-amd64.zip`（不提交，构建产生）。
 
 ## 为什么是 UI-only + idle
 

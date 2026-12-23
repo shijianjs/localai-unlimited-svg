@@ -72,5 +72,5 @@ export function addonIndexUrl(reg: Region = currentRegion): string {
 
 /** URL of the prebuilt add-on zip (for the "download binary" button). */
 export function addonZipUrl(): string {
-  return `${RELEASE_URL}/download/image-to-svg-0.1.1-linux-amd64.zip`
+  return `${RELEASE_URL}/download/image-to-svg-0.1.2-linux-amd64.zip`
 }

@@ -18,7 +18,7 @@ Upload an image in the "Image to SVG" add-on and turn it into SVG with Unlimited
 
 ## Quick start
 
-1. **Install the add-on**: download the prebuilt `image-to-svg-0.1.1-linux-amd64.zip` from the [GitHub Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest) and upload it via LocalAI "Add-ons → Install from file"; or register
+1. **Install the add-on**: download the prebuilt `image-to-svg-0.1.2-linux-amd64.zip` from the [GitHub Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest) and upload it via LocalAI "Add-ons → Install from file"; or register
    `https://github.com/shijianjs/localai-unlimited-svg/releases/latest/download/addons-index-intl.yaml`
    (China: `addons-index-cn.yaml` via gh-proxy) as an addon library source and install "Image to SVG" from the catalog.
 2. **Initialize**: open [http://localhost:6547/app/addons/image-to-svg/convert](http://localhost:6547/app/addons/image-to-svg/convert), switch to the **Setup** tab, check the **Use China mirror sources** box if appropriate, click **Initialize now**, then restart LocalAI.

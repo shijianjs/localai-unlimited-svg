@@ -9,7 +9,7 @@ Open `http://localhost:6547/app/addons/image-to-svg/convert`. The page has three
 
 ## Work
 
-- **Add images**: click the toolbar button or the dashed empty-state box, or drag and drop image files anywhere on the page. Images are preprocessed in the browser to a 2048×2048 gray-padded input (matching the official recipe); originals never leave the browser.
+- **Add images**: click the toolbar button or the dashed empty-state box, drag and drop image files anywhere on the page, or press `Ctrl+V` (`⌘V` on Mac) to paste a screenshot from the clipboard (the toolbar's **Paste image** button does the same). This is handy for retrying a small region of a generated SVG: crop just that area, paste it in, generate, then download the SVG and refine it in Inkscape or similar. Pasted screenshots are auto-named `paste-<timestamp>.png`; images are preprocessed in the browser to a 2048×2048 gray-padded input (matching the official recipe); originals never leave the browser.
 - **Generation parameters**: pick a model and tune `temperature` (default 0.5), `top_p`, `top_k`, `max_tokens`. Hover the info icons for explanations.
 - **Generate**: each card has a primary **Generate SVG** button. Click it repeatedly on the same image to try different parameters; **Batch generate** runs every prepared image in sequence. **Cancel** stops the current run.
 - **Streaming preview**: output is drawn live as SVG chunks arrive.

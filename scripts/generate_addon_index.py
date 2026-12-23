@@ -14,8 +14,8 @@ Add-ons catalog — no local source build required.
 
 Usage:
     python scripts/generate_addon_index.py \
-        --zip dist/addons/image-to-svg-0.1.1-linux-amd64.zip \
-        --artifact-url https://github.com/shijianjs/localai-unlimited-svg/releases/download/v0.1.1/image-to-svg-0.1.1-linux-amd64.zip \
+        --zip dist/addons/image-to-svg-0.1.2-linux-amd64.zip \
+        --artifact-url https://github.com/shijianjs/localai-unlimited-svg/releases/download/v0.1.2/image-to-svg-0.1.2-linux-amd64.zip \
         --out-dir dist/addons
 """
 from __future__ import annotations
@@ -78,7 +78,7 @@ def build_entry(manifest: dict, digest: str, artifact: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--zip", default=str(ROOT / "dist" / "addons" / "image-to-svg-0.1.1-linux-amd64.zip"),
+    parser.add_argument("--zip", default=str(ROOT / "dist" / "addons" / "image-to-svg-0.1.2-linux-amd64.zip"),
                         help="path to the built add-on zip")
     parser.add_argument("--artifact-url", default="",
                         help="public https URL of the zip (defaults to the latest GitHub release asset)")

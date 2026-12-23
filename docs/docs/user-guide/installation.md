@@ -25,7 +25,7 @@ The add-on's **Setup** tab has a checkbox (**Use China mirror sources**). It def
 
 **Option A — from the prebuilt zip (simplest):**
 
-1. Download `image-to-svg-0.1.1-linux-amd64.zip` from the [latest Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest).
+1. Download `image-to-svg-0.1.2-linux-amd64.zip` from the [latest Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest).
 2. In LocalAI, open **Add-ons → Install from file** and upload the zip.
 
 **Option B — from the registry URL (recommended for upgrades):**
@@ -37,7 +37,7 @@ From the CLI against a running LocalAI:
 ```bash
 python scripts/install_addon.py --url http://localhost:6547
 # or point at a downloaded Release zip:
-python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.1-linux-amd64.zip
+python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.2-linux-amd64.zip
 ```
 
 If LocalAI was started without sign-in and refuses add-on installation with `no_auth`, temporarily set `LOCALAI_ADDON_HOST_UI_GRANTS_WITHOUT_AUTH=true`, install, then restart without the flag.

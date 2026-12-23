@@ -25,7 +25,7 @@ title: 安装
 
 **方式 A — 用现成 zip（最简单）：**
 
-1. 从[最新 Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest) 下载 `image-to-svg-0.1.1-linux-amd64.zip`。
+1. 从[最新 Release](https://github.com/shijianjs/localai-unlimited-svg/releases/latest) 下载 `image-to-svg-0.1.2-linux-amd64.zip`。
 2. 在 LocalAI 打开「附加组件 → 从文件安装」，上传 zip。
 
 **方式 B — 用注册表 URL（推荐，方便升级）：**
@@ -37,7 +37,7 @@ title: 安装
 ```bash
 python scripts/install_addon.py --url http://localhost:6547
 # 或指定已下载的 Release zip：
-python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.1-linux-amd64.zip
+python scripts/install_addon.py --zip dist/addons/image-to-svg-0.1.2-linux-amd64.zip
 ```
 
 若 LocalAI 未开启登录、并因 `no_auth` 拒绝安装插件，临时加 `LOCALAI_ADDON_HOST_UI_GRANTS_WITHOUT_AUTH=true` 启动，装好后再去掉该变量重启。
