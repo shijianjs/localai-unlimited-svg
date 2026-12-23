@@ -268,3 +268,17 @@
 - 手动触发 `addon.yml`（`51302525759`）验证 CI 打包链路成功；打 `v0.1.0` tag 触发 `addon.yml`（`51303016372`）与 `backend.yml`（`51303016385`）。
 - Release `v0.1.0` 发布成功，含 `image-to-svg-0.1.0-linux-amd64.zip` 与 `addons-index.yaml`；从 Release 下载 zip 校验 sha256 = `6b336b391de1854202d925c1ebe33e2c035dd4babc70d7f78a6b8becb8b16197`，与索引 `digest` 一致。
 - `backend.yml` run `51303016385` 全绿（cpu 6m30s、gpu 23m29s），`ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu` 与 `:latest-gpu-nvidia-cuda-12` 已由 `v0.1.0` tag 发布；南大镜像 `ghcr.nju.edu.cn` 与 `ghcr.io` mirror 均可用。
+
+## 文档站改用 duckfn-kuva 架子（2026-12-23）
+
+- 用户反馈：自造 Docusaurus 架子出现宽度不对、未对齐、按钮颜色不对、logo 没出来等问题；这些在 duckfn 系列 / ktjs 系列已解决过多次，要求完全模仿 duckfn-kuva、加 `duckfn-docs-kit` 依赖，直接拷文件夹改 markdown。
+- 根因（自造架子）：首页 `<img src="/img/logo.svg">` 是绝对路径，在 GitHub Pages 子路径 `/localai-unlimited-svg/` 下解析到站点根导致 404；hero/按钮/配色为自写 CSS，与 kuva 不一致。
+- 修复：把 `duckfn-kuva/docs` 的架子整体拷过来（`<dfk-hero>/<dfk-features>/<dfk-next-steps>`，`home.css`、`kit.css` 品牌 tokens、`dfkTocToggle`、本地搜索、i18n 结构、`package.json` 含 `duckfn-docs-kit ^0.11.0`），只替换项目文案/URL/语言与 `extension-version.ts=0.1.0`，`dfkExtensions` 的 `preload: []`（本项目无 DuckDB wasm）。`<dfk-hero>` 经 kit 的 `re()` 自动给 `logo-src` 补 baseUrl，logo 在子路径下正确显示。
+- 验证：本地 `npm ci` + `npm run typecheck` + `npm run build` 通过（en + zh-Hans）；Playwright `check_docs.mjs` 截图确认 logo 加载（1024px 宽、`/localai-unlimited-svg/img/logo.svg`）、hero 全宽 1280、按钮 `rgb(20,69,155)` 蓝色、特性卡片对齐、`errors: []`；提交 `cd598cf`，Deploy Docs run `51320672273` 全绿。
+
+## 模型页选库为空：上游 UI 分页筛选局限（2026-12-23）
+
+- 用户反馈：模型页选中 `Unlimited-SVG models` 库后显示「未找到模型」。
+- 排查：`/api/library/sources` 中 `unlimited-svg-models` 已启用，URL `gh-proxy.com/.../models/dist/gallery.yaml` 可拉取；`/models/available` 与 `/api/models` 均含 3 条 `unlimited-svg-*` 模型（`gallery: "Unlimited-SVG models"`），索引本身完全正常。
+- 根因：LocalAI 前端 `Models.jsx` 的 `fetchModels()` 请求 `/api/models?page=X&items=30`（服务端分页，共 1431 条 / 48 页），而库筛选 `filterRowsBySource(models, librarySource)` 只在**客户端对当前页 30 条**做匹配，未下推 `source` 到服务端；3 条 unlimited-svg 排在末尾（第 48 页），故选中该库时当前页过滤结果为空。属上游 UI 局限，非本仓库索引问题。
+- 规避：模型页搜索框输入 `unlimited-svg`（`term` 会下推服务端，可返回 3 条），或直接用插件「初始化」页 + 已安装模型列表，无需在「探索」页按库筛选。
