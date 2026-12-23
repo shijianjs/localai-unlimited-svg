@@ -267,3 +267,4 @@
 - `54793f3` 推送 main；`DeployDocs.yml` 首次因仓库未启用 Pages 失败，通过 `gh api -X POST repos/shijianjs/localai-unlimited-svg/pages -f build_type=workflow` 一键启用（用户要求 gh 自动加权限），重跑 `51302507143` 全绿，`https://shijianjs.github.io/localai-unlimited-svg/` 与 `/zh-Hans/` 均返回 200。
 - 手动触发 `addon.yml`（`51302525759`）验证 CI 打包链路成功；打 `v0.1.0` tag 触发 `addon.yml`（`51303016372`）与 `backend.yml`（`51303016385`）。
 - Release `v0.1.0` 发布成功，含 `image-to-svg-0.1.0-linux-amd64.zip` 与 `addons-index.yaml`；从 Release 下载 zip 校验 sha256 = `6b336b391de1854202d925c1ebe33e2c035dd4babc70d7f78a6b8becb8b16197`，与索引 `digest` 一致。
+- `backend.yml` run `51303016385` 全绿（cpu 6m30s、gpu 23m29s），`ghcr.io/shijianjs/localai-unlimited-svg:latest-cpu` 与 `:latest-gpu-nvidia-cuda-12` 已由 `v0.1.0` tag 发布；南大镜像 `ghcr.nju.edu.cn` 与 `ghcr.io` mirror 均可用。
