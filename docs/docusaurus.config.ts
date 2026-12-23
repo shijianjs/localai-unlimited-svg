@@ -131,6 +131,8 @@ const config: Config = {
           type: 'localeDropdown',
           position: 'right',
         },
+        {label: 'shijianjs', href: 'https://github.com/shijianjs', position: 'right'},
+        {label: 'shijianjs.github.io', href: 'https://shijianjs.github.io', position: 'right'},
         {
           type: 'dropdown',
           label: 'Links',
