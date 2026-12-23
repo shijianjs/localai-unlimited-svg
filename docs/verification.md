@@ -248,3 +248,10 @@
 - 用户反馈：加图标后卡片操作按钮换行了；建议每组第一个主按钮保留文字，后面按钮改纯图标，按钮用 `title` 之类浮框加说明。
 - 实现：`shared/dom.ts` 新增 `iconButton(title, ico, onClick, variant)` 生成 `ish-btn--icon`（28×28，原生 `title` + `aria-label` 说明）；工作区卡片操作行「生成 SVG」（首，带文字）+ 清空结果/移除（图标）、尝试卡「回放」（首）+ 复制/下载（图标）、工作区工具条「添加图片」「批量生成」（主，带文字）+ 取消/清空工作区（图标）、历史卡「添加到工作区」（首）+ 下载 SVG/删除（图标）；`.ish-card-info .ish-actions` 与 `.ish-attempt-actions` 设 `flex-wrap: nowrap`；详情弹窗宽 1280px 保留文字按钮并统一补 `title`。
 - 验证：typecheck/build 通过（bundle 140.6KB）；zip 安装 generation 20；Playwright `check_cards.mjs` 复现两张卡片 + 真实生成 + 历史卡，四组操作行 `singleLine: true`（行高=最高按钮高 36px），每个按钮 `title` 非空；`check_native.mjs` 全流程通过（真实 GPU 生成、详情 1280×822、对比两栏 592×592、回放、Escape 关闭、历史 1 条），`errors: []`；恢复 compose 授权开关后 generation 20 保留。
+
+## 空状态按钮图标颜色反了（2026-12-23）
+
+- 用户反馈：空状态「选择图片」primary 按钮内的图标是深色，与白色文字不一致。
+- 根因：`base.css` 的 `.ish-empty iconify-icon` 是后代选择器，把空状态里所有图标（包括按钮内的）都设成 `font-size: 32px; color: var(--dk-muted)`，覆盖了 `.ish-btn--primary` 的 `--dk-on-accent` 白色前景与 `.ish-btn iconify-icon` 的 `1.1em`。
+- 修复：改为直接子选择器 `.ish-empty > iconify-icon`，只命中顶部独立插画；按钮内图标继承按钮前景。
+- 验证：typecheck/build 通过（bundle 140.8KB）；zip 安装 generation 21；Playwright `check_empty_icon.mjs` 确认按钮图标 `rgb(255,255,255)` / 14.3px（与文字一致）、顶部插画 `rgb(77,84,120)` / 32px，`errors: []`；`check_native.mjs` 全流程通过；compose 授权开关已恢复。

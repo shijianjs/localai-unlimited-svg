@@ -298,7 +298,9 @@ ish-detail, ish-replay {
   color: var(--dk-muted, #656d76);
 }
 
-.ish-empty iconify-icon {
+/* Only the standalone empty-state illustration; iconify icons inside buttons
+   must inherit the button's own foreground (e.g. --dk-on-accent on primary). */
+.ish-empty > iconify-icon {
   font-size: 32px;
   color: var(--dk-muted, #656d76);
 }
