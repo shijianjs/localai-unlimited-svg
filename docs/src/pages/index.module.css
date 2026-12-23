@@ -1,112 +1,116 @@
-/* Home page styles — CSS module so nothing leaks into Infima's own classes. */
+/**
+ * Home page styles — the part that stayed behind.
+ *
+ * The hero, the feature grid and the next-step cards moved to
+ * `duckfn-docs-kit` together with the `dfk-*` web components that render them;
+ * the components inject their own styles into their shadow roots, so nothing
+ * from them leaks into this file. What is left here belongs to the code
+ * showcase, which needs the theme's `CodeBlock` and therefore cannot leave the
+ * site.
+ *
+ * Class names are hashed by CSS Modules, so nothing here leaks into Infima's
+ * own classes, and nothing in the theme can reach these rules.
+ *
+ * Every colour comes from the `--duckfn-*` tokens in the kit's `tokens.css`
+ * (pulled in through `src/css/custom.css`), which is the single place the brand
+ * palette is defined; dark mode therefore needs no rules of its own.
+ */
 
-.hero {
-  padding: 4rem 1.5rem 3.5rem;
-  text-align: center;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ifm-color-primary) 10%, transparent) 0%, transparent 100%);
-}
-
-.hero img {
-  display: block;
-  margin: 0 auto 1.25rem;
-}
-
-.hero h1 {
-  font-size: clamp(2rem, 5vw, 3rem);
-  letter-spacing: -0.02em;
-  margin-bottom: 0.75rem;
-}
-
-.hero p {
-  max-width: 46rem;
-  margin: 0 auto;
-  font-size: 1.125rem;
-  line-height: 1.7;
-  color: var(--ifm-color-emphasis-700);
-}
-
-.buttons {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.75rem;
-}
-
-.section,
-.sectionTint {
-  padding: 3.5rem 0;
-}
+/* ------------------------------------------------------------ showcase */
 
 .sectionTint {
-  background-color: var(--ifm-color-emphasis-100);
+  padding: 4.5rem 0;
+  background-color: var(--duckfn-tint);
 }
 
-.inner {
+.sectionInner {
   max-width: 72rem;
   margin: 0 auto;
   padding: 0 1.5rem;
 }
 
-.inner > h2 {
+.sectionInner > h2 {
+  margin-bottom: 0;
   text-align: center;
   font-size: clamp(1.5rem, 3vw, 2rem);
-  margin-bottom: 2rem;
+  letter-spacing: -0.01em;
 }
 
-.features {
+.sectionInner > p {
+  max-width: 46rem;
+  margin: 1rem auto 0;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.codeGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  align-items: start;
   gap: 1.25rem;
+  margin-top: 2.75rem;
 }
 
-.feature {
-  padding: 1.5rem;
-  border: 1px solid var(--ifm-color-emphasis-200);
-  border-radius: 12px;
-  background-color: var(--ifm-background-surface-color);
+/* Two code columns on a wide screen leave roughly 33rem each, and the default
+   code size would push the longest line into a scrollbar. Prism sets the size
+   on `.prism-code` itself, so that is the element to shrink. */
+.codeGrid :global(.prism-code) {
+  font-size: 0.8125rem;
 }
 
-.feature h3 {
-  margin-top: 0;
-  color: var(--ifm-color-primary);
-}
-
-.feature p {
-  margin-bottom: 0;
-  line-height: 1.65;
-}
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
-  gap: 1rem;
-}
-
-.step {
+/* The SQL side carries a note under the block, so it is a flex column rather
+   than a bare code block. `align-items: start` on the grid keeps both tops
+   aligned whatever the two blocks' heights end up being. */
+.codeColumn {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 1.25rem;
-  border: 1px solid var(--ifm-color-emphasis-200);
-  border-radius: 12px;
+}
+
+.codeColumn p {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.showcaseLinkRow {
+  margin: 2rem 0 0;
+  text-align: center;
+}
+
+.showcaseLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--duckfn-blue);
   text-decoration: none;
-  color: var(--ifm-font-color-base);
-  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.step:hover {
-  border-color: var(--ifm-color-primary);
-  transform: translateY(-2px);
-  text-decoration: none;
+.showcaseLink:hover,
+.showcaseLink:focus-visible {
+  color: var(--duckfn-blue);
+  text-decoration: underline;
 }
 
-.step strong {
-  color: var(--ifm-color-primary);
+/* `<iconify-icon>` renders an inner `<svg width="1em">`, so size it with
+   font-size; a CSS width/height only grows the empty host box. */
+.showcaseLinkArrow {
+  font-size: 1.125rem;
 }
 
-.step span {
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: var(--ifm-color-emphasis-700);
+/* -------------------------------------------------------- breakpoints */
+
+@media screen and (max-width: 996px) {
+  .sectionTint {
+    padding: 3.5rem 0;
+  }
+}
+
+@media screen and (max-width: 576px) {
+  .sectionInner {
+    padding: 0 1rem;
+  }
 }

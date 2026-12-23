@@ -2,108 +2,95 @@
 title: localai-unlimited-svg
 description: '在 LocalAI 里用 Unlimited-SVG 把图片转成 SVG：现成 Release 二进制、一键注册表初始化、流式预览与回放。'
 hide_table_of_contents: true
+wrapperClassName: dfk-home
 ---
 
 import Link from '@docusaurus/Link';
+import {registerDfkElements} from 'duckfn-docs-kit';
+
 import styles from '@site/src/pages/index.module.css';
 
-<div className={styles.hero}>
+{registerDfkElements()}
 
-<img src="/img/logo.svg" alt="localai-unlimited-svg" width="112" />
+{/* 与 duckfn-kuva 同一套架子：`dfk-home` 让 `src/css/home.css` 把首页放成全宽；
+    `<dfk-hero>` 会按站点 baseUrl 解析 `/img/logo.svg`，在 GitHub Pages 子路径下也能正确显示 logo。 */}
 
-# localai-unlimited-svg
+<dfk-hero
+  logo-src="/img/logo.svg"
+  title="localai-unlimited-svg"
+  tagline="在 LocalAI 里用 Unlimited-SVG">
 
-**在 LocalAI 里直接用 Unlimited-SVG** —— 打通推理引擎、模型注册表、UI 插件三层扩展点的正式项目，提供现成的 Release 二进制与注册表 URL，无需本地编译。
+<dfk-action kind="primary" href="/docs/user-guide/installation">开始使用</dfk-action>
 
-<div className={styles.buttons}>
-  <Link className="button button--primary button--lg" to="/docs/user-guide/installation">
-    开始使用
-  </Link>
-  <a className="button button--secondary button--lg" href="https://github.com/shijianjs/localai-unlimited-svg">
-    GitHub
-  </a>
-</div>
+<dfk-action kind="secondary" href="https://github.com/shijianjs/localai-unlimited-svg" icon="simple-icons:github">GitHub</dfk-action>
 
-</div>
+<dfk-badge href="https://github.com/shijianjs/localai-unlimited-svg/releases" src="https://img.shields.io/github/v/release/shijianjs/localai-unlimited-svg?style=flat&logo=github&label=%E7%89%88%E6%9C%AC" alt="最新版本" />
 
-<section className={styles.section}>
+<dfk-badge href="https://github.com/shijianjs/localai-unlimited-svg/blob/main/LICENSE" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-14459b.svg?style=flat&logo=github" alt="MIT 许可证" />
 
-<div className={styles.inner}>
+</dfk-hero>
 
-## 三层，一条完整链路
+<dfk-features section-title="三层，一条完整链路">
 
-<div className={styles.features}>
+<dfk-feature icon="lucide:cpu" title="推理引擎">
+打过补丁的 llama.cpp `grpc-server`，由 GitHub CI 编译成 CPU 与 CUDA 12 两个 OCI 镜像，可在 LocalAI 后端目录直接安装。主 URI 走南大 ghcr 镜像，国内可达。
+</dfk-feature>
 
-<div className={styles.feature}>
-<h3>推理引擎</h3>
-<p>打过补丁的 llama.cpp <code>grpc-server</code>，由 GitHub CI 编译成 CPU 与 CUDA 12 两个 OCI 镜像，可在 LocalAI 后端目录直接安装。主 URI 走南大 ghcr 镜像，国内可达。</p>
-</div>
+<dfk-feature icon="lucide:database" title="模型注册表">
+为三档 Unlimited-SVG 量化生成 gallery 与 library 双格式索引，模型文件走 ModelScope 并按 sha256 固定。插件「初始化」页一键把它们注册为 library source。
+</dfk-feature>
 
-<div className={styles.feature}>
-<h3>模型注册表</h3>
-<p>为三档 Unlimited-SVG 量化生成 gallery 与 library 双格式索引，模型文件走 ModelScope 并按 sha256 固定。插件「初始化」页一键把它们注册为 library source。</p>
-</div>
+<dfk-feature icon="lucide:image" title="图片转 SVG 插件">
+上传图片、调参、反复试验、批量生成、流式预览、回放绘制、原图对比、历史归档 —— 中英双语、纯原生保留模式 UI，与宿主组件库解耦。
+</dfk-feature>
 
-<div className={styles.feature}>
-<h3>图片转 SVG 插件</h3>
-<p>上传图片、调参、反复试验、批量生成、流式预览、回放绘制、原图对比、历史归档 —— 中英双语、纯原生保留模式 UI，与宿主组件库解耦。</p>
-</div>
+<dfk-feature icon="lucide:globe" title="中英双语，区域自适应">
+中文默认走国内可达镜像（gh-proxy、南大 ghcr、ModelScope），英文走 GitHub / ghcr 原址；页头一键切换语言。
+</dfk-feature>
 
-</div>
+<dfk-feature icon="lucide:package" title="从 Release 安装，不用自己搭环境">
+预编译插件 zip 与按 sha256 固定的 `addons-index.yaml` 发布到 GitHub Release；把索引 URL 注册为 addon library source 后从目录一键安装，无需本地构建。
+</dfk-feature>
 
-</div>
+<dfk-feature icon="lucide:plug-zap" title="一键初始化注册表">
+插件「初始化」页通过 `/api/library/sources` 把模型与后端索引注册进运行中的 LocalAI，不必手工改 library source。
+</dfk-feature>
 
-</section>
+</dfk-features>
 
 <section className={styles.sectionTint}>
-
-<div className={styles.inner}>
+<div className={styles.sectionInner}>
 
 ## 从 Release 安装，不用自己搭环境
 
-```bash title="注册为 library source 即可（无需本地构建）"
+```bash title="无需本地构建"
 # 1. 从 GitHub Release 下载预编译的插件 zip，或把
 #    releases/latest/download/addons-index.yaml 注册为 addon library source。
 # 2. 打开插件 -> 「初始化」标签页 -> 一键初始化 -> 重启 LocalAI。
 # 3. 「后端 → 可用」安装 unlimited-svg-cuda12 或 unlimited-svg-cpu。
 ```
 
-中文默认走国内源（gh-proxy、南大 ghcr、ModelScope）；英文走 GitHub / ghcr 原址。完整步骤见[安装](https://shijianjs.github.io/localai-unlimited-svg/docs/user-guide/installation)。
+完整步骤与国内/国际地址见[安装](https://shijianjs.github.io/localai-unlimited-svg/docs/user-guide/installation)。
 
 </div>
-
 </section>
 
-<section className={styles.section}>
+<dfk-next-steps section-title="接下来去哪">
 
-<div className={styles.inner}>
+<dfk-step href="/docs/intro" title="简介">
+一页说清这个项目给 LocalAI 加了什么。
+</dfk-step>
 
-## 接下来去哪
+<dfk-step href="/docs/user-guide/installation" title="安装">
+Release 二进制、注册表 URL 与一键初始化。
+</dfk-step>
 
-<div className={styles.steps}>
+<dfk-step href="/docs/user-guide/using" title="使用插件">
+工作区、参数、流式预览、回放与历史。
+</dfk-step>
 
-<Link className={styles.step} to="/docs/intro">
-<strong>简介</strong>
-<span>一页说清这个项目给 LocalAI 加了什么。</span>
-</Link>
+<dfk-step href="/docs/development/architecture" title="开发指南">
+三层架构、补丁原理、构建与发版。
+</dfk-step>
 
-<Link className={styles.step} to="/docs/user-guide/installation">
-<strong>安装</strong>
-<span>Release 二进制、注册表 URL 与一键初始化。</span>
-</Link>
-
-<Link className={styles.step} to="/docs/user-guide/using">
-<strong>使用插件</strong>
-<span>工作区、参数、流式预览、回放与历史。</span>
-</Link>
-
-<Link className={styles.step} to="/docs/development/architecture">
-<strong>开发指南</strong>
-<span>三层架构、补丁原理、构建与发版。</span>
-</Link>
-
-</div>
-
-</div>
-
-</section>
+</dfk-next-steps>

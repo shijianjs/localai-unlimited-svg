@@ -1,10 +1,17 @@
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import {remarkVersionPlaceholder} from 'duckfn-docs-kit/remark';
+import {remarkMermaid} from 'duckfn-docs-kit/mermaid/remark';
+import {dfkExtensions} from 'duckfn-docs-kit/sql/extensions';
+import {dfkTocToggle} from 'duckfn-docs-kit/toc-toggle/plugin';
+import {EXTENSION_VERSION} from './extension-version';
+import {rehypeColorSwatch} from 'duckfn-docs-kit/color-swatch/rehype';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
-// Repository URL: shown in the navbar dropdown, footer, edit links and home page.
+// Same scaffold as duckfn-kuva/docs: only the project-specific values below
+// (REPO_URL, title/tagline, baseUrl, navbar/footer links) differ.
 const REPO_URL = 'https://github.com/shijianjs/localai-unlimited-svg';
 
 // GitHub Pages serves a project site from a sub-path (https://<owner>.github.io/<repo>),
@@ -24,9 +31,14 @@ const config: Config = {
 
   url,
   baseUrl,
+
   onBrokenLinks: 'throw',
+
+  // GitHub Pages serves `<path>/index.html` at `<path>/`, and 301-redirects `<path>` to `<path>/`.
   trailingSlash: true,
 
+  // English is the source language; every page under docs/ can be translated under
+  // i18n/zh-Hans/.
   i18n: {
     defaultLocale: 'en',
     locales: ['en', 'zh-Hans'],
@@ -36,8 +48,10 @@ const config: Config = {
     },
   },
 
+  // The home page reads this from `siteConfig.customFields`.
   customFields: {
     repoUrl: REPO_URL,
+    extensionVersion: EXTENSION_VERSION,
   },
 
   presets: [
@@ -46,6 +60,11 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
+          remarkPlugins: [
+            [remarkVersionPlaceholder, {version: EXTENSION_VERSION, placeholder: '{{EXTENSION_VERSION}}'}],
+            remarkMermaid,
+          ],
+          rehypePlugins: [rehypeColorSwatch],
           editUrl: `${REPO_URL}/tree/main/docs/`,
           editLocalizedFiles: true,
         },
@@ -55,6 +74,14 @@ const config: Config = {
         },
       } satisfies Preset.Options,
     ],
+  ],
+
+  // Client-side enhancements from duckfn-docs-kit: `dfkExtensions` registers the
+  // `dfk-*` home-page elements (no DuckDB wasm preload for this project), and
+  // `dfkTocToggle` injects the TOC collapse control.
+  plugins: [
+    dfkExtensions({allowUnsignedExtensions: true, preload: []}),
+    dfkTocToggle(),
   ],
 
   // Local search: lunr index generated at build time, one per locale, no Algolia account.
@@ -71,6 +98,11 @@ const config: Config = {
   ],
 
   themeConfig: {
+    docs: {
+      sidebar: {
+        hideable: true,
+      },
+    },
     image: 'img/logo.svg',
     colorMode: {
       respectPrefersColorScheme: true,
@@ -107,6 +139,7 @@ const config: Config = {
             {label: 'GitHub', href: REPO_URL},
             {label: 'Releases', href: `${REPO_URL}/releases`},
             {label: 'localai-cn-sources', href: 'https://github.com/shijianjs/localai-cn-sources'},
+            {label: 'Unlimited-SVG', href: 'https://www.modelscope.cn/models/Xylolabs/Unlimited-SVG-GGUF'},
           ],
         },
       ],

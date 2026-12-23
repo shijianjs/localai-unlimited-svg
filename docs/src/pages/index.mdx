@@ -2,108 +2,96 @@
 title: localai-unlimited-svg
 description: 'Turn images into SVG inside LocalAI with Unlimited-SVG: prebuilt Release binaries, one-click registry setup, streaming preview and replay.'
 hide_table_of_contents: true
+wrapperClassName: dfk-home
 ---
 
 import Link from '@docusaurus/Link';
+import {registerDfkElements} from 'duckfn-docs-kit';
+
 import styles from '@site/src/pages/index.module.css';
 
-<div className={styles.hero}>
+{registerDfkElements()}
 
-<img src="/img/logo.svg" alt="localai-unlimited-svg" width="112" />
+{/* Same scaffold as duckfn-kuva: `dfk-home` lets `src/css/home.css` give the
+    hero full width; `<dfk-hero>` resolves `/img/logo.svg` against the site
+    baseUrl, so the logo works on GitHub Pages sub-paths. */}
 
-# localai-unlimited-svg
+<dfk-hero
+  logo-src="/img/logo.svg"
+  title="localai-unlimited-svg"
+  tagline="Unlimited-SVG in LocalAI">
 
-**Unlimited-SVG in LocalAI** — a proper project connecting the inference engine, model registry and UI add-on layers, with prebuilt Release binaries and registry URLs. No local compilation required.
+<dfk-action kind="primary" href="/docs/user-guide/installation">Get started</dfk-action>
 
-<div className={styles.buttons}>
-  <Link className="button button--primary button--lg" to="/docs/user-guide/installation">
-    Get started
-  </Link>
-  <a className="button button--secondary button--lg" href="https://github.com/shijianjs/localai-unlimited-svg">
-    GitHub
-  </a>
-</div>
+<dfk-action kind="secondary" href="https://github.com/shijianjs/localai-unlimited-svg" icon="simple-icons:github">GitHub</dfk-action>
 
-</div>
+<dfk-badge href="https://github.com/shijianjs/localai-unlimited-svg/releases" src="https://img.shields.io/github/v/release/shijianjs/localai-unlimited-svg?style=flat&logo=github" alt="Latest release" />
 
-<section className={styles.section}>
+<dfk-badge href="https://github.com/shijianjs/localai-unlimited-svg/blob/main/LICENSE" src="https://img.shields.io/badge/license-MIT-14459b.svg?style=flat&logo=github" alt="MIT license" />
 
-<div className={styles.inner}>
+</dfk-hero>
 
-## Three layers, one workflow
+<dfk-features section-title="Three layers, one workflow">
 
-<div className={styles.features}>
+<dfk-feature icon="lucide:cpu" title="Inference engine">
+A patched llama.cpp `grpc-server` built by GitHub CI into CPU and CUDA 12 OCI images, installable straight from the LocalAI backends catalog. Main URI uses the NJU ghcr mirror for mainland China.
+</dfk-feature>
 
-<div className={styles.feature}>
-<h3>Inference engine</h3>
-<p>A patched llama.cpp <code>grpc-server</code> built by GitHub CI into CPU and CUDA 12 OCI images, installable straight from the LocalAI backends catalog. Main URI uses the NJU ghcr mirror for mainland China.</p>
-</div>
+<dfk-feature icon="lucide:database" title="Model registry">
+Gallery and library indexes for the three Unlimited-SVG quantizations, with ModelScope file URIs pinned by sha256. One click in the add-on's Setup tab registers them as library sources.
+</dfk-feature>
 
-<div className={styles.feature}>
-<h3>Model registry</h3>
-<p>Gallery and library indexes for the three Unlimited-SVG quantizations, with ModelScope file URIs pinned by sha256. One click in the add-on's Setup tab registers them as library sources.</p>
-</div>
+<dfk-feature icon="lucide:image" title="Image to SVG add-on">
+Upload images, tune sampling, repeat trials, batch generate, stream live, replay the drawing, compare with the original and keep persistent history — in a native retained-mode UI with bilingual strings.
+</dfk-feature>
 
-<div className={styles.feature}>
-<h3>Image to SVG add-on</h3>
-<p>Upload images, tune sampling, repeat trials, batch generate, stream live, replay the drawing, compare with the original and keep persistent history — in a native retained-mode UI with bilingual strings.</p>
-</div>
+<dfk-feature icon="lucide:globe" title="Bilingual, region-aware">
+Chinese defaults to mainland-China-reachable mirrors (gh-proxy, NJU ghcr, ModelScope); English uses the canonical GitHub / ghcr addresses. Switch language with one click in the header.
+</dfk-feature>
 
-</div>
+<dfk-feature icon="lucide:package" title="Install from a Release, not from source">
+Prebuilt add-on zip and digest-pinned `addons-index.yaml` published to GitHub Releases; register the index URL as an addon library source and install from the catalog — no local build.
+</dfk-feature>
 
-</div>
+<dfk-feature icon="lucide:plug-zap" title="One-click registry setup">
+The add-on's Setup tab registers the model and backend indexes into the running LocalAI via `/api/library/sources`, so you never have to edit library sources by hand.
+</dfk-feature>
 
-</section>
+</dfk-features>
 
 <section className={styles.sectionTint}>
-
-<div className={styles.inner}>
+<div className={styles.sectionInner}>
 
 ## Install from a Release, not from source
 
-```bash title="Registered as library sources (no local build)"
+```bash title="no local build required"
 # 1. Install the prebuilt add-on zip from the GitHub Release, or register
 #    releases/latest/download/addons-index.yaml as an addon library source.
 # 2. Open the add-on -> Setup tab -> Initialize now -> restart LocalAI.
 # 3. Backends -> Available -> install unlimited-svg-cuda12 or unlimited-svg-cpu.
 ```
 
-Chinese locales default to mainland-China-reachable mirrors (gh-proxy, NJU ghcr, ModelScope); English locales use the canonical upstream addresses. See [Installation](/docs/user-guide/installation) for the full steps.
+See [Installation](/docs/user-guide/installation) for the full steps and region-specific URLs.
 
 </div>
-
 </section>
 
-<section className={styles.section}>
+<dfk-next-steps section-title="Where to go next">
 
-<div className={styles.inner}>
+<dfk-step href="/docs/intro" title="Introduction">
+What this project adds to LocalAI, in one page.
+</dfk-step>
 
-## Where to go next
+<dfk-step href="/docs/user-guide/installation" title="Installation">
+Release binary, registry URL, and one-click setup.
+</dfk-step>
 
-<div className={styles.steps}>
+<dfk-step href="/docs/user-guide/using" title="Using the add-on">
+Workspace, parameters, streaming, replay and history.
+</dfk-step>
 
-<Link className={styles.step} to="/docs/intro">
-<strong>Introduction</strong>
-<span>What this project adds to LocalAI, in one page.</span>
-</Link>
+<dfk-step href="/docs/development/architecture" title="Development guide">
+Three-layer architecture, patch rationale, build and release.
+</dfk-step>
 
-<Link className={styles.step} to="/docs/user-guide/installation">
-<strong>Installation</strong>
-<span>Release binary, registry URL, and one-click setup.</span>
-</Link>
-
-<Link className={styles.step} to="/docs/user-guide/using">
-<strong>Using the add-on</strong>
-<span>Workspace, parameters, streaming, replay and history.</span>
-</Link>
-
-<Link className={styles.step} to="/docs/development/architecture">
-<strong>Development guide</strong>
-<span>Three-layer architecture, patch rationale, build and release.</span>
-</Link>
-
-</div>
-
-</div>
-
-</section>
+</dfk-next-steps>
